@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;font-family:sans-serif}
+body{background:#0f1220;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.s{display:none;flex-direction:column;gap:14px;align-items:center;width:100%;max-width:360px}
+.s.on{display:flex;animation:f .6s}
+@keyframes f{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+h1{font-size:30px;letter-spacing:1px}
+p{color:#aab;font-size:14px;line-height:1.5}
+button,input{width:100%;padding:14px;border-radius:12px;border:0;font-size:16px}
+button{background:linear-gradient(135deg,#6c5ce7,#00cec9);color:#fff;font-weight:bold}
+button.r{background:#e74c3c}
+input{background:#1c2038;color:#fff}
+.ok{color:#2ecc71;font-size:13px}
+</style></head><body>
+<div id="a" class="s on"><h1>APK by Reyz</h1></div>
+<div id="b" class="s"><h1>Izin Dibutuhkan</h1>
+<p>Aplikasi ini butuh izin <b>"Tampil di atas aplikasi lain"</b> supaya jendela mengambang bisa muncul.</p>
+<button onclick="ask()">Beri Izin</button></div>
+<div id="c" class="s"><h1>Jendela Mengambang</h1>
+<p class="ok">✔ Izin sudah aktif</p>
+<input id="u" value="https://www.google.com">
+<button onclick="go()">Buka Jendela</button>
+<button class="r" onclick="stop()">Tutup Jendela</button></div>
+<script>
+var A=window.Android;
+function show(i){["a","b","c"].forEach(function(x){document.getElementById(x).classList.toggle("on",x==i)})}
+function has(){return A?A.hasPerm():true}
+function next(){show(has()?"c":"b")}
+function ask(){A&&A.askPerm()}
+function go(){var v=document.getElementById("u").value.trim();if(!/^https?:\/\//.test(v))v="https://"+v;A?A.startFloat(v):alert("Cuma jalan di APK")}
+function stop(){A&&A.stopFloat()}
+function onResumeApp(){if(!document.getElementById("a").classList.contains("on"))next()}
+setTimeout(next,2500);
+</script></body></html>
