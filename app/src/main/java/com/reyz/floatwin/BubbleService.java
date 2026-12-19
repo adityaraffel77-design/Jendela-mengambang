@@ -14,7 +14,7 @@ public class BubbleService extends Service {
   WindowManager wm;
   LinearLayout root, panel, list;
   WindowManager.LayoutParams p;
-  boolean open = false, loaded = false;
+  boolean open = false, loaded = false, hinted = false;
   Handler h = new Handler(Looper.getMainLooper());
 
   @Override public IBinder onBind(Intent i) { return null; }
@@ -46,13 +46,11 @@ public class BubbleService extends Service {
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
 
-    TextView b = new TextView(this);
-    b.setText("R"); b.setTextColor(Color.WHITE); b.setTextSize(22);
-    b.setTypeface(null, Typeface.BOLD);
-    b.setGravity(Gravity.CENTER);
+    View b = new View(this);
     GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        new int[]{0xFF6C5CE7, 0xFF00CEC9});
+        new int[]{0xFF8A8A8A, 0xFF2A2A2A, 0xFF000000});
     g.setShape(GradientDrawable.OVAL);
+    g.setStroke(dp(1), 0x55FFFFFF);
     b.setBackground(g);
     b.setElevation(dp(8));
     root.addView(b, new LinearLayout.LayoutParams(dp(54), dp(54)));
@@ -166,6 +164,15 @@ public class BubbleService extends Service {
   void openApp(String pkg) {
     Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
     if (i == null) return;
+    if (!hinted) {
+      hinted = true;
+      try {
+        int ff = Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0);
+        if (ff == 0) Toast.makeText(this,
+            "Aktifin jendela freeform di Opsi Developer biar kebuka mengambang",
+            Toast.LENGTH_LONG).show();
+      } catch (Throwable t) {}
+    }
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     Bundle b = null;
     try {
