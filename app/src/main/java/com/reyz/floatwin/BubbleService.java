@@ -63,9 +63,9 @@ public class BubbleService extends Service {
     panel.setBackground(pg);
     panel.setPadding(dp(8), dp(8), dp(8), dp(8));
     TextView title = new TextView(this);
-    title.setText("Pilih Aplikasi"); title.setTextColor(0xFFA29BFE); title.setTextSize(13);
+    title.setText("Launcher"); title.setTextColor(0xFFA29BFE); title.setTextSize(13);
     title.setTypeface(null, Typeface.BOLD);
-    title.setPadding(dp(8), dp(4), 0, dp(8));
+    title.setPadding(dp(8), dp(4), 0, dp(4));
     panel.addView(title);
     ScrollView sv = new ScrollView(this);
     list = new LinearLayout(this);
@@ -76,6 +76,15 @@ public class BubbleService extends Service {
     LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(250), dp(320));
     pl.topMargin = dp(8);
     root.addView(panel, pl);
+
+    addHeader("JENDELA WEB (jalan di semua HP)");
+    addWeb("Google", "https://www.google.com");
+    addWeb("YouTube", "https://m.youtube.com");
+    addWeb("TikTok", "https://www.tiktok.com");
+    addWeb("Instagram", "https://www.instagram.com");
+    addWeb("Facebook", "https://m.facebook.com");
+    addWeb("X", "https://x.com");
+    addWeb("Claude", "https://claude.ai");
 
     final int[] d = new int[3];
     b.setOnTouchListener(new View.OnTouchListener() {
@@ -94,6 +103,31 @@ public class BubbleService extends Service {
       }
     });
     wm.addView(root, p);
+  }
+
+  void addHeader(String s) {
+    TextView t = new TextView(this);
+    t.setText(s); t.setTextColor(0xFFA29BFE); t.setTextSize(11);
+    t.setTypeface(null, Typeface.BOLD);
+    t.setPadding(dp(8), dp(10), 0, dp(4));
+    list.addView(t);
+  }
+
+  void addWeb(String name, final String url) {
+    TextView tv = new TextView(this);
+    tv.setText("🌐   " + name); tv.setTextColor(Color.WHITE); tv.setTextSize(14);
+    tv.setPadding(dp(8), dp(10), dp(8), dp(10));
+    tv.setOnClickListener(new View.OnClickListener() {
+      public void onClick(View v) { openWeb(url); }
+    });
+    list.addView(tv);
+  }
+
+  void openWeb(String url) {
+    Intent i = new Intent(this, FloatService.class);
+    i.putExtra("url", url);
+    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+    close();
   }
 
   void toggle() {
@@ -125,6 +159,7 @@ public class BubbleService extends Service {
   void loadApps() {
     new Thread(new Runnable() {
       public void run() {
+        h.post(new Runnable() { public void run() { addHeader("APLIKASI HP (butuh freeform)"); } });
         final PackageManager pm = getPackageManager();
         Intent m = new Intent(Intent.ACTION_MAIN);
         m.addCategory(Intent.CATEGORY_LAUNCHER);
