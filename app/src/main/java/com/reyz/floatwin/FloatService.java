@@ -70,7 +70,20 @@ public class FloatService extends Service {
     web = new WebView(this);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
-    web.setWebViewClient(new WebViewClient());
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        String u = r.getUrl().toString();
+        if (u.startsWith("http://") || u.startsWith("https://")) return false;
+        if (u.startsWith("intent:")) {
+          try {
+            Intent it = Intent.parseUri(u, Intent.URI_INTENT_SCHEME);
+            String fb = it.getStringExtra("browser_fallback_url");
+            if (fb != null) v.loadUrl(fb);
+          } catch (Exception e) {}
+        }
+        return true;
+      }
+    });
     web.loadUrl(url);
     root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
