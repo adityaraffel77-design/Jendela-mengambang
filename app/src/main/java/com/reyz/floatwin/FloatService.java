@@ -3,6 +3,7 @@ package com.reyz.floatwin;
 import android.app.*;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
@@ -37,7 +38,7 @@ public class FloatService extends Service {
     wm = (WindowManager) getSystemService(WINDOW_SERVICE);
     int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         : WindowManager.LayoutParams.TYPE_PHONE;
-    p = new WindowManager.LayoutParams(dp(280), dp(380), type,
+    p = new WindowManager.LayoutParams(dp(290), dp(390), type,
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, android.graphics.PixelFormat.TRANSLUCENT);
     p.gravity = Gravity.TOP | Gravity.START;
     p.x = dp(30); p.y = dp(100);
@@ -45,14 +46,23 @@ public class FloatService extends Service {
 
     root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(Color.parseColor("#0f1220"));
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(Color.parseColor("#0f1220"));
+    bg.setCornerRadius(dp(18));
+    bg.setStroke(dp(1), Color.parseColor("#446c5ce7"));
+    root.setBackground(bg);
+    root.setClipToOutline(true);
+    root.setElevation(dp(12));
 
     LinearLayout bar = new LinearLayout(this);
-    bar.setBackgroundColor(Color.parseColor("#6c5ce7"));
+    GradientDrawable bb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        new int[]{Color.parseColor("#6c5ce7"), Color.parseColor("#00cec9")});
+    bar.setBackground(bb);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     TextView t = new TextView(this);
-    t.setText("  APK by Reyz"); t.setTextColor(Color.WHITE);
-    bar.addView(t, new LinearLayout.LayoutParams(0, dp(36), 1));
+    t.setText("   ● APK by Reyz"); t.setTextColor(Color.WHITE); t.setTextSize(13);
+    t.setTypeface(null, android.graphics.Typeface.BOLD);
+    bar.addView(t, new LinearLayout.LayoutParams(0, dp(40), 1));
     TextView min = btn("—"), x = btn("✕");
     bar.addView(min); bar.addView(x);
     root.addView(bar);
@@ -65,8 +75,9 @@ public class FloatService extends Service {
     root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
     TextView rs = new TextView(this);
-    rs.setText("◢  "); rs.setTextColor(Color.WHITE); rs.setGravity(Gravity.END);
-    root.addView(rs, new LinearLayout.LayoutParams(-1, dp(24)));
+    rs.setText("◢  "); rs.setTextColor(Color.parseColor("#a29bfe")); rs.setGravity(Gravity.END);
+    rs.setBackgroundColor(Color.parseColor("#0f1220"));
+    root.addView(rs, new LinearLayout.LayoutParams(-1, dp(26)));
 
     final int[] d = new int[4];
     bar.setOnTouchListener(new View.OnTouchListener() {
@@ -111,9 +122,9 @@ public class FloatService extends Service {
 
   TextView btn(String s) {
     TextView b = new TextView(this);
-    b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(18);
+    b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(17);
     b.setGravity(Gravity.CENTER);
-    b.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(36)));
+    b.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(40)));
     return b;
   }
 
