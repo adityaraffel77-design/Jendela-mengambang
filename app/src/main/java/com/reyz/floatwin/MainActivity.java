@@ -39,5 +39,12 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void stopFloat() {
       stopService(new Intent(MainActivity.this, FloatService.class));
     }
+    @JavascriptInterface public void startBubble() {
+      Intent i = new Intent(MainActivity.this, BubbleService.class);
+      if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+    }
+    @JavascriptInterface public void stopBubble() {
+      stopService(new Intent(MainActivity.this, BubbleService.class));
+    }
   }
 }
