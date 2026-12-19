@@ -2,8 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;margin:0;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(circle at 30% 20%,#2a2160,#0b0d1a 60%);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;overflow:hidden}
-.s{display:none;flex-direction:column;gap:16px;align-items:center;width:100%;max-width:380px}
+body{background:radial-gradient(circle at 30% 20%,#2a2160,#0b0d1a 60%);color:#fff;min-height:100vh;display:flex;text-align:center;padding:22px;overflow-y:auto}
+.s{display:none;flex-direction:column;gap:16px;align-items:center;width:100%;max-width:380px;margin:auto}
 .s.on{display:flex;animation:f .6s ease}
 @keyframes f{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .logo{font-size:34px;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,#a29bfe,#00cec9);-webkit-background-clip:text;color:transparent;animation:g 2s ease-in-out infinite alternate}
@@ -12,13 +12,15 @@ body{background:radial-gradient(circle at 30% 20%,#2a2160,#0b0d1a 60%);color:#ff
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c5ce7,#00cec9);animation:l 2.4s ease forwards}
 @keyframes l{to{width:100%}}
 .card{width:100%;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(10px)}
-.ic{font-size:46px}
+.ic{font-size:42px}
 h1{font-size:24px}
+h2{font-size:18px}
 p{color:#b4b8d6;font-size:14px;line-height:1.6}
 button,input{width:100%;padding:15px;border-radius:14px;border:0;font-size:16px}
 button{background:linear-gradient(135deg,#6c5ce7,#00cec9);color:#fff;font-weight:bold;transition:transform .15s}
 button:active{transform:scale(.96)}
 button.r{background:linear-gradient(135deg,#ff6b6b,#e74c3c)}
+.row{display:flex;gap:10px}
 input{background:#ffffff14;color:#fff;border:1px solid #ffffff22;outline:none}
 input:focus{border-color:#6c5ce7}
 .ok{display:inline-block;background:#2ecc7122;color:#2ecc71;border-radius:20px;padding:6px 14px;font-size:13px}
@@ -36,7 +38,8 @@ input:focus{border-color:#6c5ce7}
 <button onclick="ask()">Beri Izin</button></div>
 <div class="ft">APK by Reyz</div></div>
 
-<div id="c" class="s"><div class="card">
+<div id="c" class="s">
+<div class="card">
 <div class="ic">🪟</div><h1>Jendela Mengambang</h1>
 <div><span class="ok">✔ Izin sudah aktif</span></div>
 <input id="u" value="https://www.google.com">
@@ -44,9 +47,17 @@ input:focus{border-color:#6c5ce7}
 <span onclick="pick('https://www.google.com')">Google</span>
 <span onclick="pick('https://m.youtube.com')">YouTube</span>
 <span onclick="pick('https://www.tiktok.com')">TikTok</span>
+<span onclick="pick('https://claude.ai')">Claude</span>
 </div>
 <button onclick="go()">Buka Jendela</button>
 <button class="r" onclick="stop()">Tutup Jendela</button></div>
+
+<div class="card">
+<div class="ic">🫧</div><h2>Bubble Launcher</h2>
+<p>Bulatan di pinggir kiri layar. Tap buat buka daftar aplikasi, geser naik turun buat pindahin posisinya.</p>
+<div class="row">
+<button onclick="bub()">Nyalakan</button>
+<button class="r" onclick="unbub()">Matikan</button></div></div>
 <div class="ft">APK by Reyz</div></div>
 
 <script>
@@ -58,6 +69,8 @@ function ask(){A&&A.askPerm()}
 function pick(v){document.getElementById("u").value=v}
 function go(){var v=document.getElementById("u").value.trim();if(!/^https?:\/\//.test(v))v="https://"+v;A?A.startFloat(v):alert("Cuma jalan di APK")}
 function stop(){A&&A.stopFloat()}
+function bub(){A?A.startBubble():alert("Cuma jalan di APK")}
+function unbub(){A&&A.stopBubble()}
 function onResumeApp(){if(!document.getElementById("a").classList.contains("on"))next()}
 setTimeout(next,2500);
 </script></body></html>
