@@ -26,9 +26,8 @@ jobs:
               esac
             fi
           done
-          ls -la
           if [ -z "$f" ]; then
-            echo "GAMBAR LOGO NGGAK KETEMU di folder paling luar"
+            echo "::error title=Icon::GAMBAR LOGO NGGAK KETEMU di folder paling luar"
             exit 1
           fi
           echo "Pakai gambar: $f"
@@ -37,8 +36,18 @@ jobs:
           else
             cp "$f" app/src/main/res/drawable/ic_launcher.png
           fi
-      - run: gradle assembleDebug
+      - name: Build
+        run: |
+          gradle assembleDebug --console=plain > build.log 2>&1 || {
+            msg=$(grep -E -A3 "error:|What went wrong" build.log | head -24 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Build gagal::$msg"
+            msg2=$(tail -12 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Akhir log::$msg2"
+            tail -40 build.log
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: SmartBubble
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
