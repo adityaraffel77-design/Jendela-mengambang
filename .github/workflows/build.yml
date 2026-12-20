@@ -19,34 +19,23 @@ jobs:
           mkdir -p app/src/main/res/drawable
           rm -f app/src/main/res/drawable/ic_launcher.*
           f=""
-          e=""
           for x in *; do
             if [ -f "$x" ]; then
-              m=$(file -b --mime-type "$x")
-              case "$m" in
-                image/png) f="$x"; e=png;;
-                image/jpeg) f="$x"; e=jpg;;
-                image/webp) f="$x"; e=webp;;
+              case "$(file -b --mime-type "$x")" in
+                image/png|image/jpeg|image/webp) f="$x";;
               esac
             fi
           done
-          if [ -n "$f" ]; then
-            cp "$f" "app/src/main/res/drawable/ic_launcher.$e"
+          ls -la
+          if [ -z "$f" ]; then
+            echo "GAMBAR LOGO NGGAK KETEMU di folder paling luar"
+            exit 1
+          fi
+          echo "Pakai gambar: $f"
+          if command -v convert >/dev/null 2>&1; then
+            convert "$f[0]" -resize 512x512 app/src/main/res/drawable/ic_launcher.png
           else
-            cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-            <path android:fillColor="#0F1220"
-                android:pathData="M24,0h60a24,24 0 0 1 24,24v60a24,24 0 0 1 -24,24h-60a24,24 0 0 1 -24,-24v-60a24,24 0 0 1 24,-24z"/>
-            <path android:fillColor="#6C5CE7"
-                android:pathData="M26,30h56a8,8 0 0 1 8,8v40a8,8 0 0 1 -8,8h-56a8,8 0 0 1 -8,-8v-40a8,8 0 0 1 8,-8z"/>
-            <path android:fillColor="#00CEC9"
-                android:pathData="M18,38a8,8 0 0 1 8,-8h56a8,8 0 0 1 8,8v8h-72z"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M30,56h48v4h-48z"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M30,66h30v4h-30z"/>
-          </vector>
-          EOF
+            cp "$f" app/src/main/res/drawable/ic_launcher.png
           fi
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
