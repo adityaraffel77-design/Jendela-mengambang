@@ -1,67 +1,127 @@
-<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartBubble</title>
 <style>
-*{box-sizing:border-box;margin:0;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(circle at 30% 20%,#2a2160,#0b0d1a 60%);color:#fff;min-height:100vh;display:flex;text-align:center;padding:22px;overflow-y:auto}
-.s{display:none;flex-direction:column;gap:16px;align-items:center;width:100%;max-width:380px;margin:auto}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{background:#000;color:#fff}
+body{min-height:100vh;display:flex;padding:22px;text-align:center;overflow-x:hidden}
+#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.s{display:none;position:relative;z-index:1;flex-direction:column;gap:16px;align-items:center;width:100%;max-width:380px;margin:auto}
 .s.on{display:flex;animation:f .6s ease}
-@keyframes f{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-.logo{font-size:34px;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,#a29bfe,#00cec9);-webkit-background-clip:text;color:transparent;animation:g 2s ease-in-out infinite alternate}
-@keyframes g{from{filter:drop-shadow(0 0 4px #6c5ce7)}to{filter:drop-shadow(0 0 18px #00cec9)}}
-.bar{width:140px;height:4px;background:#ffffff1a;border-radius:4px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c5ce7,#00cec9);animation:l 2.4s ease forwards}
+@keyframes f{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.logo{animation:g 3s ease-in-out infinite alternate}
+@keyframes g{from{filter:drop-shadow(0 0 8px rgba(255,255,255,.2))}to{filter:drop-shadow(0 0 26px rgba(255,255,255,.6))}}
+h1{font-size:24px;letter-spacing:.5px}
+h2{font-size:17px;letter-spacing:.3px}
+p{color:#b5b5b5;font-size:14px;line-height:1.6}
+.name{font-size:30px;font-weight:800;letter-spacing:4px}
+.bar{width:150px;height:3px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;animation:l 2.4s ease forwards}
 @keyframes l{to{width:100%}}
-.card{width:100%;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;backdrop-filter:blur(10px)}
-.ic{font-size:42px}
-h1{font-size:24px}
-h2{font-size:18px}
-p{color:#b4b8d6;font-size:14px;line-height:1.6}
-button,input{width:100%;padding:15px;border-radius:14px;border:0;font-size:16px}
-button{background:linear-gradient(135deg,#6c5ce7,#00cec9);color:#fff;font-weight:bold;transition:transform .15s}
-button:active{transform:scale(.96)}
-button.r{background:linear-gradient(135deg,#ff6b6b,#e74c3c)}
+.card{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:13px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+button,input{width:100%;padding:14px;border-radius:14px;font-size:16px;border:0}
+button{font-weight:700;transition:transform .15s,opacity .15s}
+button:active{transform:scale(.97);opacity:.85}
+.p{background:#fff;color:#000}
+.o{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.38)}
 .row{display:flex;gap:10px}
-input{background:#ffffff14;color:#fff;border:1px solid #ffffff22;outline:none}
-input:focus{border-color:#6c5ce7}
-.ok{display:inline-block;background:#2ecc7122;color:#2ecc71;border-radius:20px;padding:6px 14px;font-size:13px}
+input{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.22);outline:none}
+input:focus{border-color:#fff}
+.ok{display:inline-block;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:5px 14px;font-size:12px;color:#ddd}
 .ch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.ch span{background:#ffffff14;border:1px solid #ffffff22;border-radius:20px;padding:8px 14px;font-size:13px}
-.ch span:active{background:#6c5ce755}
-.ft{color:#7c80a3;font-size:12px}
+.ch span{border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:7px 14px;font-size:13px;color:#eee}
+.ch span:active{background:#fff;color:#000}
+.ft{color:#6f6f6f;font-size:12px}
+.top{display:flex;align-items:center;justify-content:center;gap:12px}
 </style></head><body>
+<canvas id="bg"></canvas>
 
-<div id="a" class="s on"><div class="logo">APK by Reyz</div><div class="bar"><i></i></div></div>
+<div id="a" class="s on">
+  <div id="l1" class="logo"></div>
+  <div class="name">SMARTBUBBLE</div>
+  <div class="bar"><i></i></div>
+</div>
 
-<div id="b" class="s"><div class="card">
-<div class="ic">🛡️</div><h1>Izin Dibutuhkan</h1>
-<p>Aplikasi ini butuh izin <b>"Tampil di atas aplikasi lain"</b> supaya jendela mengambang bisa muncul.</p>
-<button onclick="ask()">Beri Izin</button></div>
-<div class="ft">APK by Reyz</div></div>
+<div id="b" class="s">
+  <div class="card">
+    <div id="l2" class="logo"></div>
+    <h1>Izin Dibutuhkan</h1>
+    <p>SmartBubble butuh izin <b>"Tampil di atas aplikasi lain"</b> supaya jendela mengambang dan gelembung samping bisa muncul.</p>
+    <button class="p" onclick="ask()">Beri Izin</button>
+  </div>
+  <div class="ft">SmartBubble</div>
+</div>
 
 <div id="c" class="s">
-<div class="card">
-<div class="ic">🪟</div><h1>Jendela Mengambang</h1>
-<div><span class="ok">✔ Izin sudah aktif</span></div>
-<input id="u" value="https://www.google.com">
-<div class="ch">
-<span onclick="pick('https://www.google.com')">Google</span>
-<span onclick="pick('https://m.youtube.com')">YouTube</span>
-<span onclick="pick('https://www.tiktok.com')">TikTok</span>
-<span onclick="pick('https://claude.ai')">Claude</span>
-</div>
-<button onclick="go()">Buka Jendela</button>
-<button class="r" onclick="stop()">Tutup Jendela</button></div>
+  <div class="top"><span id="l3"></span><h1>SmartBubble</h1></div>
+  <div><span class="ok">● Izin aktif</span></div>
 
-<div class="card">
-<div class="ic">🫧</div><h2>Bubble Launcher</h2>
-<p>Bulatan di pinggir kiri layar. Tap buat buka daftar aplikasi, geser naik turun buat pindahin posisinya.</p>
-<div class="row">
-<button onclick="bub()">Nyalakan</button>
-<button class="r" onclick="unbub()">Matikan</button></div></div>
-<div class="ft">APK by Reyz</div></div>
+  <div class="card">
+    <h2>Jendela Mengambang</h2>
+    <input id="u" value="https://www.google.com">
+    <div class="ch">
+      <span onclick="pick('https://www.google.com')">Google</span>
+      <span onclick="pick('https://m.youtube.com')">YouTube</span>
+      <span onclick="pick('https://www.tiktok.com')">TikTok</span>
+      <span onclick="pick('https://www.instagram.com')">Instagram</span>
+      <span onclick="pick('https://claude.ai')">Claude</span>
+    </div>
+    <button class="p" onclick="go()">Buka Jendela</button>
+    <button class="o" onclick="stop()">Tutup Jendela</button>
+  </div>
+
+  <div class="card">
+    <h2>Gelembung Samping</h2>
+    <p>Gelembung di pinggir kiri layar. Tap buat buka panel: jendela web, daftar app, timer, dan pengubah suara. Pertama kali nyalain, HP minta izin mikrofon.</p>
+    <div class="row">
+      <button class="p" onclick="bub()">Nyalakan</button>
+      <button class="o" onclick="unbub()">Matikan</button>
+    </div>
+  </div>
+  <div class="ft">SmartBubble</div>
+</div>
 
 <script>
 var A=window.Android;
+function logo(s){
+  var d="M71,38 C71,31 63,27 54,27 C44,27 37,32 37,40 C37,48 44,50 54,53 C64,56 71,59 71,67 C71,75 63,81 54,81 C45,81 37,77 37,70";
+  return '<svg viewBox="0 0 108 108" width="'+s+'" height="'+s+'">'
+    +'<rect x="6" y="6" width="96" height="96" rx="26" fill="#050505" stroke="rgba(255,255,255,.2)"/>'
+    +'<path d="'+d+'" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<path d="'+d+'" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<path d="'+d+'" fill="none" stroke="#050505" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<circle cx="80" cy="34" r="4" fill="rgba(255,255,255,.1)" stroke="#fff" stroke-width="1.6"/>'
+    +'<circle cx="29" cy="77" r="4" fill="rgba(255,255,255,.1)" stroke="#fff" stroke-width="1.6"/></svg>';
+}
+document.getElementById("l1").innerHTML=logo(132);
+document.getElementById("l2").innerHTML=logo(84);
+document.getElementById("l3").innerHTML=logo(40);
+
+var cv=document.getElementById("bg"),cx=cv.getContext("2d"),W=0,H=0,bs=[];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+rs();addEventListener("resize",rs);
+function mk(init){return{x:Math.random()*W,y:init?Math.random()*H:H+40,r:6+Math.random()*26,s:0.25+Math.random()*0.6,w:Math.random()*6.28,a:0.25+Math.random()*0.35}}
+for(var i=0;i<22;i++)bs.push(mk(true));
+function draw(){
+  cx.clearRect(0,0,W,H);
+  for(var i=0;i<bs.length;i++){
+    var b=bs[i];
+    b.y-=b.s;b.w+=0.012;
+    var x=b.x+Math.sin(b.w)*14;
+    if(b.y<-50){bs[i]=mk(false);continue}
+    var g=cx.createRadialGradient(x-b.r*0.35,b.y-b.r*0.35,b.r*0.1,x,b.y,b.r);
+    g.addColorStop(0,"rgba(255,255,255,"+(b.a*0.35)+")");
+    g.addColorStop(1,"rgba(255,255,255,0.02)");
+    cx.beginPath();cx.arc(x,b.y,b.r,0,6.283);
+    cx.fillStyle=g;cx.fill();
+    cx.lineWidth=1.2;cx.strokeStyle="rgba(255,255,255,"+b.a+")";cx.stroke();
+    cx.beginPath();cx.arc(x-b.r*0.35,b.y-b.r*0.35,b.r*0.16,0,6.283);
+    cx.fillStyle="rgba(255,255,255,"+(b.a+0.2)+")";cx.fill();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
 function show(i){["a","b","c"].forEach(function(x){document.getElementById(x).classList.toggle("on",x==i)})}
 function has(){return A?A.hasPerm():true}
 function next(){show(has()?"c":"b")}
@@ -72,5 +132,5 @@ function stop(){A&&A.stopFloat()}
 function bub(){A?A.startBubble():alert("Cuma jalan di APK")}
 function unbub(){A&&A.stopBubble()}
 function onResumeApp(){if(!document.getElementById("a").classList.contains("on"))next()}
-setTimeout(next,2500);
+setTimeout(next,2400);
 </script></body></html>
