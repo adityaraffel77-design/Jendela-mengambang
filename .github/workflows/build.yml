@@ -18,6 +18,8 @@ jobs:
           gradle-version: 8.7
       - name: Icon S
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
           S=$(ls file_00000000a6e0*.png 2>/dev/null | head -1)
           if [ -z "$S" ]; then echo "::error::Gambar icon belum ada di repo"; exit 1; fi
           R=app/src/main/res
