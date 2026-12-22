@@ -18,13 +18,13 @@ jobs:
           gradle-version: 8.7
       - name: Icon S
         run: |
-          S=$(ls icon.png 1001491136.png 2>/dev/null | head -1)
-          if [ -z "$S" ]; then echo "::error::Gambar icon.png belum di-upload"; exit 1; fi
+          S=$(ls file_00000000a6e0*.png 2>/dev/null | head -1)
+          if [ -z "$S" ]; then echo "::error::Gambar icon belum ada di repo"; exit 1; fi
           R=app/src/main/res
           rm -f $R/drawable*/ic_launcher*
           mkdir -p $R/drawable-xxxhdpi $R/drawable-nodpi $R/drawable-anydpi-v26
-          convert "$S" -gravity center -crop 1040x1040+0+0 +repage -resize 192x192 $R/drawable-xxxhdpi/ic_launcher.png
-          convert "$S" -background black -gravity center -extent 1560x1560 -resize 432x432 $R/drawable-nodpi/ic_launcher_fg.png
+          convert "$S" -gravity center -crop 82.9%x82.9%+0+0 +repage -resize 192x192 $R/drawable-xxxhdpi/ic_launcher.png
+          convert "$S" -resize 1254x1254 -background black -gravity center -extent 1560x1560 -resize 432x432 $R/drawable-nodpi/ic_launcher_fg.png
           echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground android:drawable="@drawable/ic_launcher_fg"/></adaptive-icon>' > $R/drawable-anydpi-v26/ic_launcher.xml
       - name: Rapihin manifest
         run: |
