@@ -383,7 +383,7 @@ public class BubbleService extends Service {
     }
   }
 
-    void fillStrip() {
+  void fillStrip() {
     PackageManager pm = getPackageManager();
     String[] fav = {"com.whatsapp", "com.facebook.katana", "com.zhiliaoapp.musically",
         "com.ss.android.ugc.trill", "com.instagram.android", "com.google.android.youtube",
@@ -444,7 +444,8 @@ public class BubbleService extends Service {
     if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     collapse();
   }
-    LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(  // ---------- Pengubah suara ----------
+
+  // ---------- Pengubah suara ----------
   View voiceView() {
     if (vVoice == null) {
       ScrollView sv = new ScrollView(this);
