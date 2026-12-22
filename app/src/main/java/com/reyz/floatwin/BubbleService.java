@@ -13,6 +13,8 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
@@ -54,9 +56,10 @@ import java.util.List;
 import java.util.Set;
 
 public class BubbleService extends Service {
-  static final String[] FXN = {"Normal", "Anak", "Tinggi", "Berat", "Monster", "Robot"};
-  static final float[] FXR = {1f, 1.7f, 1.3f, 0.78f, 0.62f, 1f};
-  static final boolean[] FXRING = {false, false, false, false, false, true};
+  static final String[] FXN = {"Normal", "Anak", "Tinggi", "Berat", "Monster", "Robot",
+      "Bapak", "Perempuan", "Bocil"};
+  static final float[] FXR = {1f, 1.7f, 1.3f, 0.78f, 0.62f, 1f, 0.72f, 1.45f, 1.9f};
+  static final boolean[] FXRING = {false, false, false, false, false, true, false, false, false};
 
   static class Fx {
     static final float W = 1024f;
@@ -148,27 +151,33 @@ public class BubbleService extends Service {
     return t;
   }
 
+  GradientDrawable circle(boolean on) {
+    GradientDrawable g = oval(on ? Color.WHITE : 0xFF161616);
+    g.setStroke(dp(1), on ? Color.WHITE : 0x66FFFFFF);
+    return g;
+  }
+
   TextView chip(String s, boolean on) {
-    TextView t = tv(s, 12, Color.WHITE);
+    TextView t = tv(s, 10, on ? Color.BLACK : Color.WHITE);
     t.setGravity(Gravity.CENTER);
-    t.setBackground(rounded(on ? 0xFF0A84FF : 0x26FFFFFF, 14));
+    t.setBackground(circle(on));
     return t;
   }
 
   GridLayout.LayoutParams chipLp() {
     GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-    lp.width = dp(70);
-    lp.height = dp(34);
-    lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+    lp.width = dp(68);
+    lp.height = dp(68);
+    lp.setMargins(dp(4), dp(4), dp(4), dp(4));
     return lp;
   }
 
-  TextView btn(String s, int color) {
-    TextView t = tv(s, 13, Color.WHITE);
-    t.setTypeface(null, Typeface.BOLD);
-    t.setGravity(Gravity.CENTER);
-    t.setBackground(rounded(color, 12));
-    return t;
+  void mono(View v) {
+    ColorMatrix m = new ColorMatrix();
+    m.setSaturation(0f);
+    Paint pt = new Paint();
+    pt.setColorFilter(new ColorMatrixColorFilter(m));
+    v.setLayerType(View.LAYER_TYPE_HARDWARE, pt);
   }
 
   @Override public int onStartCommand(Intent in, int f, int id) {
@@ -223,14 +232,14 @@ public class BubbleService extends Service {
     strip.setOrientation(LinearLayout.VERTICAL);
     strip.setGravity(Gravity.CENTER_HORIZONTAL);
     strip.setPadding(dp(8), dp(10), dp(8), dp(4));
-    strip.setBackground(rounded(0xE6121316, 22));
+    strip.setBackground(rounded(0xF2000000, 31));
     LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(62), -2);
     sl.setMargins(dp(6), 0, 0, 0);
     exp.addView(strip, sl);
     panel = new LinearLayout(this);
     panel.setOrientation(LinearLayout.VERTICAL);
     panel.setPadding(dp(12), dp(12), dp(12), dp(12));
-    panel.setBackground(rounded(0xEB17191E, 22));
+    panel.setBackground(rounded(0xF5000000, 36));
     LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(272), -2);
     pl.setMargins(dp(8), 0, 0, 0);
     exp.addView(panel, pl);
@@ -293,7 +302,8 @@ public class BubbleService extends Service {
   }
 
   void buildPanel() {
-    TextView title = tv("SMARTBUBBLE", 17, 0xFF2D9CFF);
+    TextView title = tv("SMARTBUBBLE", 17, Color.WHITE);
+    title.setGravity(Gravity.CENTER);
     title.setTypeface(null, Typeface.BOLD);
     title.setLetterSpacing(0.08f);
     panel.addView(title);
@@ -320,7 +330,7 @@ public class BubbleService extends Service {
 
     bodyBox = new LinearLayout(this);
     bodyBox.setPadding(dp(8), dp(8), dp(8), dp(8));
-    bodyBox.setBackground(rounded(0x1AFFFFFF, 14));
+    bodyBox.setBackground(rounded(0xFF0D0D0D, 30));
     LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(206));
     bl.topMargin = dp(6);
     panel.addView(bodyBox, bl);
@@ -333,7 +343,8 @@ public class BubbleService extends Service {
     c.setGravity(Gravity.CENTER_HORIZONTAL);
     TextView i = tv(ic, 20, Color.WHITE);
     i.setGravity(Gravity.CENTER);
-    i.setBackground(oval(0x2EFFFFFF));
+    i.setBackground(circle(false));
+    mono(i);
     c.addView(i, new LinearLayout.LayoutParams(dp(42), dp(42)));
     TextView t = tv(label, 10, 0xFFCFD2DA);
     t.setGravity(Gravity.CENTER);
@@ -395,46 +406,11 @@ public class BubbleService extends Service {
     }
     TextView all = tv("▦", 22, Color.WHITE);
     all.setGravity(Gravity.CENTER);
-    all.setBackground(oval(0x2EFFFFFF));
+    all.setBackground(circle(false));
     all.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) { showApps(); }
     });
-    LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(44), dp(44));
-    al.bottomMargin = dp(6);
-    strip.addView(all, al);
-  }
-
-  View webView() {
-    if (vWeb == null) {
-      ScrollView sv = new ScrollView(this);
-      GridLayout g = new GridLayout(this);
-      g.setColumnCount(3);
-      String[][] w = {
-        {"Google", "https://www.google.com"}, {"YouTube", "https://m.youtube.com"},
-        {"TikTok", "https://www.tiktok.com"}, {"Instagram", "https://www.instagram.com"},
-        {"Facebook", "https://m.facebook.com"}, {"X", "https://x.com"}, {"Claude", "https://claude.ai"}
-      };
-      for (final String[] it : w) {
-        TextView c = chip(it[0], false);
-        c.setOnClickListener(new View.OnClickListener() {
-          public void onClick(View v) { openWeb(it[1]); }
-        });
-        g.addView(c, chipLp());
-      }
-      sv.addView(g);
-      vWeb = sv;
-    }
-    return vWeb;
-  }
-
-  void openWeb(String url) {
-    Intent i = new Intent(this, FloatService.class);
-    i.putExtra("url", url);
-    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-    collapse();
-  }
-
-  // ---------- Pengubah suara ----------
+    LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(  // ---------- Pengubah suara ----------
   View voiceView() {
     if (vVoice == null) {
       ScrollView sv = new ScrollView(this);
@@ -453,31 +429,26 @@ public class BubbleService extends Service {
         g.addView(c, chipLp());
       }
       l.addView(g);
-      liveBtn = btn("🎧  Mulai LIVE", 0xFF0A84FF);
+      LinearLayout row = new LinearLayout(this);
+      row.setGravity(Gravity.CENTER);
+      liveBtn = chip("LIVE", false);
       liveBtn.setOnClickListener(new View.OnClickListener() {
         public void onClick(View v) { toggleLive(); }
       });
-      LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(-1, dp(38));
-      a.setMargins(dp(3), dp(6), dp(3), 0);
-      l.addView(liveBtn, a);
-      LinearLayout row = new LinearLayout(this);
-      recBtn = btn("⏺ Rekam", 0x33FFFFFF);
+      recBtn = chip("REKAM", false);
       recBtn.setOnClickListener(new View.OnClickListener() {
         public void onClick(View v) { toggleRec(); }
       });
-      playBtn = btn("▶ Putar", 0x33FFFFFF);
+      playBtn = chip("PUTAR", false);
       playBtn.setOnClickListener(new View.OnClickListener() {
         public void onClick(View v) { playRec(); }
       });
-      LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(36), 1);
-      b1.setMargins(dp(3), 0, dp(3), 0);
-      LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, dp(36), 1);
-      b2.setMargins(dp(3), 0, dp(3), 0);
-      row.addView(recBtn, b1);
-      row.addView(playBtn, b2);
-      LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
-      rl.topMargin = dp(6);
-      l.addView(row, rl);
+      for (TextView b : new TextView[]{liveBtn, recBtn, playBtn}) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(68), dp(68));
+        lp.setMargins(dp(4), dp(8), dp(4), 0);
+        row.addView(b, lp);
+      }
+      l.addView(row);
       TextView hint = tv("Pakai earphone biar nggak berdengung. Efek cuma jalan di sini (live dan rekaman), nggak masuk ke WhatsApp atau game.", 10, 0xFF9AA0AE);
       hint.setPadding(dp(3), dp(6), dp(3), 0);
       l.addView(hint);
@@ -491,16 +462,22 @@ public class BubbleService extends Service {
     fxSel = k;
     fxR = FXR[k];
     fxRing = FXRING[k];
-    for (int i = 0; i < fxChips.length; i++)
-      fxChips[i].setBackground(rounded(i == k ? 0xFF0A84FF : 0x26FFFFFF, 14));
+    for (int i = 0; i < fxChips.length; i++) paint(fxChips[i], i == k);
+  }
+
+  void paint(TextView t, boolean on) {
+    t.setBackground(circle(on));
+    t.setTextColor(on ? Color.BLACK : Color.WHITE);
   }
 
   void resetBtns() {
     if (liveBtn == null) return;
-    liveBtn.setText("🎧  Mulai LIVE");
-    liveBtn.setBackground(rounded(0xFF0A84FF, 12));
-    recBtn.setText("⏺ Rekam");
-    recBtn.setBackground(rounded(0x33FFFFFF, 12));
+    liveBtn.setText("LIVE");
+    paint(liveBtn, false);
+    recBtn.setText("REKAM");
+    paint(recBtn, false);
+    playBtn.setText("PUTAR");
+    paint(playBtn, false);
   }
 
   void noMic() {
@@ -532,8 +509,8 @@ public class BubbleService extends Service {
     final AudioRecord fr = rec;
     final AudioTrack ft = trk;
     live = true;
-    liveBtn.setText("⏹  Stop LIVE");
-    liveBtn.setBackground(rounded(0xFFE5484D, 12));
+    liveBtn.setText("STOP");
+    paint(liveBtn, true);
     new Thread(new Runnable() {
       public void run() {
         Fx fx = new Fx();
@@ -565,4 +542,228 @@ public class BubbleService extends Service {
     if (minR <= 0) { toast("Perangkat nggak support rekam suara"); return; }
     AudioRecord rec = null;
     try {
-      rec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioForm
+      rec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO,
+          AudioFormat.ENCODING_PCM_16BIT, Math.max(minR, 2048) * 2);
+    } catch (Exception e) {}
+    if (rec == null || rec.getState() != AudioRecord.STATE_INITIALIZED) {
+      toast("Gagal buka mikrofon");
+      if (rec != null) rec.release();
+      return;
+    }
+    final AudioRecord fr = rec;
+    recording = true;
+    recBtn.setText("STOP");
+    paint(recBtn, true);
+    new Thread(new Runnable() {
+      public void run() {
+        short[] all = new short[sr * 15];
+        short[] b = new short[512];
+        int len = 0;
+        try { fr.startRecording(); } catch (Exception e) { recording = false; }
+        while (recording && len < all.length) {
+          int n = fr.read(b, 0, Math.min(b.length, all.length - len));
+          if (n <= 0) break;
+          System.arraycopy(b, 0, all, len, n);
+          len += n;
+        }
+        recording = false;
+        try { fr.stop(); } catch (Exception e) {}
+        fr.release();
+        recData = Arrays.copyOf(all, len);
+        h.post(new Runnable() { public void run() { resetBtns(); } });
+      }
+    }).start();
+  }
+
+  void playRec() {
+    if (playing) { playing = false; return; }
+    if (live || recording) return;
+    if (recData == null || recData.length == 0) { toast("Rekam dulu ya"); return; }
+    final int sr = 16000;
+    int minT = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+    final AudioTrack t = new AudioTrack(AudioManager.STREAM_MUSIC, sr, AudioFormat.CHANNEL_OUT_MONO,
+        AudioFormat.ENCODING_PCM_16BIT, Math.max(minT, 2048) * 2, AudioTrack.MODE_STREAM);
+    final short[] src = recData;
+    playing = true;
+    playBtn.setText("STOP");
+    paint(playBtn, true);
+    new Thread(new Runnable() {
+      public void run() {
+        Fx fx = new Fx();
+        short[] b = new short[512];
+        try {
+          t.play();
+          for (int pos = 0; playing && pos < src.length; pos += b.length) {
+            int n = Math.min(b.length, src.length - pos);
+            fx.set(fxR, fxRing);
+            for (int i = 0; i < n; i++) b[i] = fx.process(src[pos + i]);
+            t.write(b, 0, n);
+          }
+          t.stop();
+        } catch (Exception e) {}
+        t.release();
+        playing = false;
+        h.post(new Runnable() { public void run() { resetBtns(); } });
+      }
+    }).start();
+  }
+
+  // ---------- Timer ----------
+  View timerView() {
+    if (vTimer == null) {
+      ScrollView sv = new ScrollView(this);
+      LinearLayout l = new LinearLayout(this);
+      l.setOrientation(LinearLayout.VERTICAL);
+      timerTxt = tv("00:00", 30, Color.WHITE);
+      timerTxt.setGravity(Gravity.CENTER);
+      l.addView(timerTxt, new LinearLayout.LayoutParams(-1, -2));
+      GridLayout g = new GridLayout(this);
+      g.setColumnCount(3);
+      final int[] mins = {1, 3, 5, 10, 30, 0};
+      for (final int m : mins) {
+        TextView c = chip(m == 0 ? "STOP" : m + " mnt", false);
+        c.setOnClickListener(new View.OnClickListener() {
+          public void onClick(View v) { startTimer(m); }
+        });
+        g.addView(c, chipLp());
+      }
+      l.addView(g);
+      sv.addView(l);
+      vTimer = sv;
+    }
+    return vTimer;
+  }
+
+  void startTimer(int m) {
+    if (cdt != null) cdt.cancel();
+    cdt = null;
+    if (m == 0) { timerTxt.setText("00:00"); return; }
+    cdt = new CountDownTimer(m * 60000L, 500) {
+      public void onTick(long ms) {
+        long s = (ms + 999) / 1000;
+        timerTxt.setText(String.format("%02d:%02d", s / 60, s % 60));
+      }
+      public void onFinish() {
+        timerTxt.setText("00:00");
+        toast("Waktu habis!");
+        try { ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(800); } catch (Exception e) {}
+      }
+    }.start();
+  }
+
+  // ---------- Jangan ganggu ----------
+  void toggleDnd() {
+    NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+    if (Build.VERSION.SDK_INT < 23) { toast("HP nggak support"); return; }
+    if (!nm.isNotificationPolicyAccessGranted()) {
+      toast("Izinkan SmartBubble dulu");
+      Intent i = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      try { startActivity(i); } catch (Exception e) {}
+      collapse();
+      return;
+    }
+    boolean on = nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL;
+    nm.setInterruptionFilter(on ? NotificationManager.INTERRUPTION_FILTER_ALL
+        : NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+    toast(on ? "Jangan ganggu mati" : "Jangan ganggu nyala");
+  }
+
+  // ---------- Daftar app ----------
+  String webUrl(String pk) {
+    String[][] m = {
+      {"com.google.android.youtube", "https://m.youtube.com"},
+      {"com.zhiliaoapp.musically", "https://www.tiktok.com"},
+      {"com.ss.android.ugc.trill", "https://www.tiktok.com"},
+      {"com.instagram.android", "https://www.instagram.com"},
+      {"com.facebook.katana", "https://m.facebook.com"},
+      {"com.whatsapp", "https://web.whatsapp.com"},
+      {"com.twitter.android", "https://x.com"},
+      {"com.android.chrome", "https://www.google.com"},
+      {"com.google.android.googlequicksearchbox", "https://www.google.com"},
+      {"com.google.android.gm", "https://mail.google.com"},
+      {"com.google.android.apps.maps", "https://maps.google.com"},
+      {"org.telegram.messenger", "https://web.telegram.org"},
+      {"com.spotify.music", "https://open.spotify.com"},
+      {"com.shopee.id", "https://shopee.co.id"},
+      {"com.tokopedia.tkpd", "https://www.tokopedia.com"},
+      {"com.anthropic.claude", "https://claude.ai"}
+    };
+    for (String[] e : m) if (e[0].equals(pk)) return e[1];
+    return null;
+  }
+
+  void showApps() {
+    if (vApps == null) {
+      ScrollView sv = new ScrollView(this);
+      GridLayout g = new GridLayout(this);
+      g.setColumnCount(4);
+      PackageManager pm = getPackageManager();
+      Intent q = new Intent(Intent.ACTION_MAIN);
+      q.addCategory(Intent.CATEGORY_LAUNCHER);
+      Set<String> seen = new HashSet<String>();
+      for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+        final String pk = r.activityInfo.packageName;
+        if (webUrl(pk) == null || !seen.add(pk)) continue;
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(shape(r.loadIcon(pm), dp(48)));
+        iv.setOnClickListener(new View.OnClickListener() {
+          public void onClick(View v) { openApp(pk); }
+        });
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = dp(48);
+        lp.height = dp(48);
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+        g.addView(iv, lp);
+      }
+      sv.addView(g);
+      vApps = sv;
+    }
+    showBody(vApps);
+  }
+
+  void openApp(String pk) {
+    String url = webUrl(pk);
+    if (url != null) { openWeb(url); return; }
+    Intent i = getPackageManager().getLaunchIntentForPackage(pk);
+    if (i == null) { toast("App nggak bisa dibuka"); return; }
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    try {
+      Bundle b = null;
+      if (Build.VERSION.SDK_INT >= 24) {
+        ActivityOptions o = ActivityOptions.makeBasic();
+        o.setLaunchBounds(new Rect(dp(30), dp(120), dp(330), dp(620)));
+        b = o.toBundle();
+      }
+      startActivity(i, b);
+    } catch (Exception e) { toast("Gagal buka app"); }
+    collapse();
+  }
+
+  Bitmap shape(Drawable d, int size) {
+    Bitmap src = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    Canvas c = new Canvas(src);
+    int pad = (Build.VERSION.SDK_INT >= 26 && d instanceof AdaptiveIconDrawable) ? size / 4 : 0;
+    d.setBounds(-pad, -pad, size + pad, size + pad);
+    d.draw(c);
+    Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    Canvas oc = new Canvas(out);
+    Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+    oc.drawOval(new RectF(0, 0, size, size), pt);
+    pt.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+    oc.drawBitmap(src, 0, 0, pt);
+    return out;
+  }
+
+  @Override public void onDestroy() {
+    live = false;
+    recording = false;
+    playing = false;
+    if (cdt != null) cdt.cancel();
+    if (host != null) {
+      try { wm.removeView(host); } catch (Exception e) {}
+      host = null;
+    }
+    super.onDestroy();
+  }
+}
