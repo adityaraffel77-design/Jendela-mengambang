@@ -383,7 +383,7 @@ public class BubbleService extends Service {
     }
   }
 
-  void fillStrip() {
+    void fillStrip() {
     PackageManager pm = getPackageManager();
     String[] fav = {"com.whatsapp", "com.facebook.katana", "com.zhiliaoapp.musically",
         "com.ss.android.ugc.trill", "com.instagram.android", "com.google.android.youtube",
@@ -410,6 +410,40 @@ public class BubbleService extends Service {
     all.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) { showApps(); }
     });
+    LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(44), dp(44));
+    al.bottomMargin = dp(6);
+    strip.addView(all, al);
+  }
+
+  View webView() {
+    if (vWeb == null) {
+      ScrollView sv = new ScrollView(this);
+      GridLayout g = new GridLayout(this);
+      g.setColumnCount(3);
+      String[][] w = {
+        {"Google", "https://www.google.com"}, {"YouTube", "https://m.youtube.com"},
+        {"TikTok", "https://www.tiktok.com"}, {"Instagram", "https://www.instagram.com"},
+        {"Facebook", "https://m.facebook.com"}, {"X", "https://x.com"}, {"Claude", "https://claude.ai"}
+      };
+      for (final String[] it : w) {
+        TextView c = chip(it[0], false);
+        c.setOnClickListener(new View.OnClickListener() {
+          public void onClick(View v) { openWeb(it[1]); }
+        });
+        g.addView(c, chipLp());
+      }
+      sv.addView(g);
+      vWeb = sv;
+    }
+    return vWeb;
+  }
+
+  void openWeb(String url) {
+    Intent i = new Intent(this, FloatService.class);
+    i.putExtra("url", url);
+    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+    collapse();
+  }
     LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(  // ---------- Pengubah suara ----------
   View voiceView() {
     if (vVoice == null) {
