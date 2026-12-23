@@ -67,7 +67,13 @@ public class FloatService extends Service {
     bar.addView(min); bar.addView(x);
     root.addView(bar);
 
-    web = new WebView(this);
+    web = new WebView(this) {
+      // Anggap jendela selalu kelihatan, biar video nggak di-pause
+      @Override protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(View.VISIBLE);
+      }
+    };
+    web.getSettings().setMediaPlaybackRequiresUserGesture(false);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
     web.setWebViewClient(new WebViewClient() {
@@ -122,6 +128,12 @@ public class FloatService extends Service {
     min.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         mini[0] = !mini[0];
+        // Kalau video lagi jalan lalu ke-pause pas dikecilin, play lagi otomatis
+        web.evaluateJavascript(mini[0]
+            ? "(function(){var v=document.querySelector('video');if(!v||v.paused)return;"
+              + "window.__k=setInterval(function(){var a=document.querySelector('video');"
+              + "if(a&&a.paused&&!a.ended)a.play();},300);})()"
+            : "clearInterval(window.__k)", null);
         // Web tetap VISIBLE, cuma jendelanya yang dipendekin, biar video nggak pause
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) web.getLayoutParams();
         if (mini[0]) {
