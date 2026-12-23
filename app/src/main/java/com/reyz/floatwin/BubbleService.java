@@ -232,10 +232,15 @@ public class BubbleService extends Service {
     strip.setOrientation(LinearLayout.VERTICAL);
     strip.setGravity(Gravity.CENTER_HORIZONTAL);
     strip.setPadding(dp(8), dp(10), dp(8), dp(4));
-    strip.setBackground(rounded(0xF2000000, 31));
     LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(62), -2);
     sl.setMargins(dp(6), 0, 0, 0);
-    exp.addView(strip, sl);
+    ScrollView stripScroll = new ScrollView(this);
+    stripScroll.setVerticalScrollBarEnabled(false);
+    stripScroll.setBackground(rounded(0xF2000000, 31));
+    stripScroll.setClipToOutline(true);
+    stripScroll.addView(strip);
+    sl.height = dp(420);
+    exp.addView(stripScroll, sl);
     panel = new LinearLayout(this);
     panel.setOrientation(LinearLayout.VERTICAL);
     panel.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -391,7 +396,6 @@ public class BubbleService extends Service {
         "com.android.vending", "com.roblox.client"};
     int n = 0;
     for (final String pk : fav) {
-      if (n >= 6) break;
       if (pm.getLaunchIntentForPackage(pk) == null) continue;
       try {
         ImageView iv = new ImageView(this);
@@ -414,6 +418,24 @@ public class BubbleService extends Service {
     LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(44), dp(44));
     al.bottomMargin = dp(6);
     strip.addView(all, al);
+
+    // App lainnya, tinggal scroll ke bawah
+    Intent q = new Intent(Intent.ACTION_MAIN);
+    q.addCategory(Intent.CATEGORY_LAUNCHER);
+    Set<String> seen = new HashSet<String>(Arrays.asList(fav));
+    seen.add(getPackageName());
+    for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+      final String pk = r.activityInfo.packageName;
+      if (!seen.add(pk)) continue;
+      ImageView iv = new ImageView(this);
+      iv.setImageBitmap(shape(r.loadIcon(pm), dp(44)));
+      iv.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) { openApp(pk); }
+      });
+      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+      lp.topMargin = dp(10);
+      strip.addView(iv, lp);
+    }
   }
 
   View webView() {
@@ -689,28 +711,74 @@ public class BubbleService extends Service {
 
   // ---------- Cek HP ----------
   View vInfo;
-  TextView infoTxt;
-  String gpuName;
+  TextView cpuTxt, tempTxt, monBtn;
+  View graph;
+  final float[] hist = new float[40];
+  int histN = 0;
+  boolean monitoring = true;
+  static final int GOLD = 0xFFFFC83D;
   final Runnable infoTick = new Runnable() {
     public void run() {
-      if (!expanded || vInfo == null || vInfo.getParent() == null) return;
+      if (!monitoring || !expanded || vInfo == null || vInfo.getParent() == null) return;
       updateInfo();
-      h.postDelayed(this, 1500);
+      h.postDelayed(this, 1000);
     }
   };
 
   View infoView() {
     if (vInfo == null) {
-      ScrollView sv = new ScrollView(this);
-      infoTxt = tv("", 14, Color.WHITE);
-      infoTxt.setPadding(dp(8), dp(4), dp(8), dp(4));
-      infoTxt.setLineSpacing(dp(3), 1f);
-      sv.addView(infoTxt);
-      vInfo = sv;
+      LinearLayout l = new LinearLayout(this);
+      l.setOrientation(LinearLayout.VERTICAL);
+      cpuTxt = tv("", 12, Color.WHITE);
+      cpuTxt.setTypeface(null, Typeface.BOLD);
+      l.addView(cpuTxt);
+      graph = new View(this) {
+        final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        @Override protected void onDraw(Canvas c) {
+          float w = getWidth() - dp(24), ht = getHeight() - dp(12);
+          pt.setStrokeWidth(dp(1));
+          pt.setTextSize(dp(9));
+          for (int k = 0; k <= 2; k++) {
+            float y = dp(6) + ht * k / 2f;
+            pt.setColor(0x44FFFFFF);
+            for (float x = 0; x < w; x += dp(8)) c.drawLine(x, y, x + dp(4), y, pt);
+            pt.setColor(0xFFAAAAAA);
+            c.drawText(String.valueOf(100 - k * 50), w + dp(4), y + dp(3), pt);
+          }
+          pt.setColor(GOLD);
+          pt.setStrokeWidth(dp(2));
+          for (int i = 1; i < histN; i++) {
+            c.drawLine(w * (i - 1) / (hist.length - 1), dp(6) + ht * (1 - hist[i - 1] / 100f),
+                w * i / (hist.length - 1), dp(6) + ht * (1 - hist[i] / 100f), pt);
+          }
+        }
+      };
+      l.addView(graph, new LinearLayout.LayoutParams(-1, 0, 1));
+      LinearLayout row = new LinearLayout(this);
+      row.setGravity(Gravity.CENTER_VERTICAL);
+      tempTxt = tv("", 18, GOLD);
+      tempTxt.setTypeface(null, Typeface.BOLD);
+      row.addView(tempTxt, new LinearLayout.LayoutParams(0, -2, 1));
+      monBtn = btn("Hentikan", 0x00000000);
+      monBtn.setTextColor(GOLD);
+      GradientDrawable bg = rounded(0x33FFC83D, 16);
+      bg.setStroke(dp(1), GOLD);
+      monBtn.setBackground(bg);
+      monBtn.setOnClickListener(new View.OnClickListener() {
+        public void onClick(View v) {
+          monitoring = !monitoring;
+          monBtn.setText(monitoring ? "Hentikan" : "Mulai");
+          h.removeCallbacks(infoTick);
+          if (monitoring) h.post(infoTick);
+        }
+      });
+      row.addView(monBtn, new LinearLayout.LayoutParams(dp(120), dp(34)));
+      l.addView(row);
+      vInfo = l;
     }
     updateInfo();
     h.removeCallbacks(infoTick);
-    h.postDelayed(infoTick, 1500);
+    h.postDelayed(infoTick, 1000);
     return vInfo;
   }
 
@@ -732,50 +800,27 @@ public class BubbleService extends Service {
       long m = readNum(dir + "cpuinfo_max_freq");
       if (c > 0 && m > 0) { cur += c; max += m; }
     }
-    String cpu = max > 0 ? (cur * 100 / max) + "% dari kecepatan maksimal" : "dikunci Android";
+    int pct = max > 0 ? (int) (cur * 100 / max) : -1;
+    if (pct >= 0) {
+      if (histN == hist.length) System.arraycopy(hist, 1, hist, 0, --histN);
+      hist[histN++] = pct;
+    }
 
-    if (gpuName == null) gpuName = readGpuName();
     long load = readNum("/sys/class/misc/mali0/device/utilization");
     if (load < 0) load = readNum("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
 
-    String temp = "tidak terbaca";
+    String temp = "--";
     Intent bat = registerReceiver(null,
         new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
     if (bat != null) {
       int t = bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
-      if (t > 0) temp = (t / 10f) + " °C" + (t >= 420 ? " (panas!)" : "");
+      if (t > 0) temp = (t / 10f) + " °C";
     }
 
-    infoTxt.setText("CPU: " + cores + " core\n" + cpu
-        + "\n\nGPU: " + gpuName + "\nBeban: " + (load >= 0 ? load + "%" : "dikunci Android")
-        + "\n\nSuhu HP (baterai): " + temp);
-  }
-
-  String readGpuName() {
-    try {
-      android.opengl.EGLDisplay dp = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY);
-      int[] ver = new int[2];
-      android.opengl.EGL14.eglInitialize(dp, ver, 0, ver, 1);
-      int[] attr = {android.opengl.EGL14.EGL_RENDERABLE_TYPE, android.opengl.EGL14.EGL_OPENGL_ES2_BIT,
-          android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT,
-          android.opengl.EGL14.EGL_NONE};
-      android.opengl.EGLConfig[] cfg = new android.opengl.EGLConfig[1];
-      int[] num = new int[1];
-      android.opengl.EGL14.eglChooseConfig(dp, attr, 0, cfg, 0, 1, num, 0);
-      android.opengl.EGLContext ctx = android.opengl.EGL14.eglCreateContext(dp, cfg[0],
-          android.opengl.EGL14.EGL_NO_CONTEXT,
-          new int[]{android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, android.opengl.EGL14.EGL_NONE}, 0);
-      android.opengl.EGLSurface sf = android.opengl.EGL14.eglCreatePbufferSurface(dp, cfg[0],
-          new int[]{android.opengl.EGL14.EGL_WIDTH, 1, android.opengl.EGL14.EGL_HEIGHT, 1,
-              android.opengl.EGL14.EGL_NONE}, 0);
-      android.opengl.EGL14.eglMakeCurrent(dp, sf, sf, ctx);
-      String name = android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER);
-      android.opengl.EGL14.eglMakeCurrent(dp, android.opengl.EGL14.EGL_NO_SURFACE,
-          android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT);
-      android.opengl.EGL14.eglDestroySurface(dp, sf);
-      android.opengl.EGL14.eglDestroyContext(dp, ctx);
-      return name != null ? name : "tidak terbaca";
-    } catch (Exception e) { return "tidak terbaca"; }
+    cpuTxt.setText("CPU " + (pct >= 0 ? pct + "%" : "--")
+        + "     GPU " + (load >= 0 ? load + "%" : "terkunci"));
+    tempTxt.setText(temp);
+    graph.invalidate();
   }
 
   // ---------- Jangan ganggu ----------
