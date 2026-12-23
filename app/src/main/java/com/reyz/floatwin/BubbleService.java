@@ -396,7 +396,7 @@ public class BubbleService extends Service {
         "com.android.vending", "com.roblox.client"};
     int n = 0;
     for (final String pk : fav) {
-      if (pm.getLaunchIntentForPackage(pk) == null) continue;
+      if (webUrl(pk) == null || pm.getLaunchIntentForPackage(pk) == null) continue;
       try {
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(shape(pm.getApplicationIcon(pk), dp(44)));
@@ -426,7 +426,7 @@ public class BubbleService extends Service {
     seen.add(getPackageName());
     for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
       final String pk = r.activityInfo.packageName;
-      if (!seen.add(pk)) continue;
+      if (webUrl(pk) == null || !seen.add(pk)) continue;
       ImageView iv = new ImageView(this);
       iv.setImageBitmap(shape(r.loadIcon(pm), dp(44)));
       iv.setOnClickListener(new View.OnClickListener() {
