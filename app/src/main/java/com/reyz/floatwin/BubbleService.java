@@ -759,8 +759,9 @@ public class BubbleService extends Service {
       tempTxt = tv("", 18, GOLD);
       tempTxt.setTypeface(null, Typeface.BOLD);
       row.addView(tempTxt, new LinearLayout.LayoutParams(0, -2, 1));
-      monBtn = btn("Hentikan", 0x00000000);
-      monBtn.setTextColor(GOLD);
+      monBtn = tv("Hentikan", 13, GOLD);
+      monBtn.setTypeface(null, Typeface.BOLD);
+      monBtn.setGravity(Gravity.CENTER);
       GradientDrawable bg = rounded(0x33FFC83D, 16);
       bg.setStroke(dp(1), GOLD);
       monBtn.setBackground(bg);
