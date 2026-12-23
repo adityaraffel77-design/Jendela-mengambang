@@ -61,6 +61,7 @@ public class FloatService extends Service {
     bar.setGravity(Gravity.CENTER_VERTICAL);
     TextView t = new TextView(this);
     t.setText("   ● APK by Reyz"); t.setTextColor(Color.WHITE); t.setTextSize(13);
+    t.setSingleLine(true);
     t.setTypeface(null, android.graphics.Typeface.BOLD);
     bar.addView(t, new LinearLayout.LayoutParams(0, dp(40), 1));
     TextView min = btn("—"), x = btn("✕");
@@ -91,7 +92,12 @@ public class FloatService extends Service {
       }
     });
     web.loadUrl(url);
-    root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+    // Web ditaruh di wadah: pas jendela dikecilin, web di-zoom out (lebarnya tetap)
+    final FrameLayout holder = new FrameLayout(this);
+    web.setPivotX(0);
+    web.setPivotY(0);
+    holder.addView(web, new FrameLayout.LayoutParams(dp(290), dp(324)));
+    root.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1));
 
     TextView rs = new TextView(this);
     rs.setText("◢  "); rs.setTextColor(Color.parseColor("#a29bfe")); rs.setGravity(Gravity.END);
@@ -119,6 +125,13 @@ public class FloatService extends Service {
           p.width = Math.max(dp(160), d[0] + (int) e.getRawX() - d[2]);
           p.height = Math.max(dp(160), d[1] + (int) e.getRawY() - d[3]);
           wm.updateViewLayout(root, p);
+          float sc = Math.min(1f, p.width / (float) dp(290));
+          FrameLayout.LayoutParams wl = (FrameLayout.LayoutParams) web.getLayoutParams();
+          wl.width = (int) (p.width / sc);
+          wl.height = Math.max(dp(324), (int) ((p.height - dp(66)) / sc));
+          web.setLayoutParams(wl);
+          web.setScaleX(sc);
+          web.setScaleY(sc);
         }
         return true;
       }
@@ -135,10 +148,10 @@ public class FloatService extends Service {
               + "if(a&&a.paused&&!a.ended)a.play();},300);})()"
             : "clearInterval(window.__k)", null);
         // Web tetap VISIBLE, cuma jendelanya yang dipendekin, biar video nggak pause
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) web.getLayoutParams();
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) holder.getLayoutParams();
         if (mini[0]) {
           fullH[0] = p.height;
-          lp.height = web.getHeight();
+          lp.height = holder.getHeight();
           lp.weight = 0;
           p.height = dp(40);
         } else {
@@ -146,7 +159,7 @@ public class FloatService extends Service {
           lp.weight = 1;
           p.height = fullH[0];
         }
-        web.setLayoutParams(lp);
+        holder.setLayoutParams(lp);
         wm.updateViewLayout(root, p);
       }
     });
