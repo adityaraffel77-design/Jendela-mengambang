@@ -62,7 +62,7 @@ public class BubbleService extends Service {
   static final boolean[] FXRING = {false, false, false, false, false, true, false, false, false};
 
   static class Fx {
-    static final float W = 1024f;
+    static final float W = 640f;
     float r = 1f;
     boolean ring = false;
     final float[] buf = new float[8192];
@@ -277,7 +277,7 @@ public class BubbleService extends Service {
     if (expanded) return;
     expanded = true;
     int sh = getResources().getDisplayMetrics().heightPixels;
-    int need = dp(450);
+    int need = dp(500);
     if (p.y + need > sh) p.y = Math.max(0, sh - need);
     handle.setVisibility(View.GONE);
     exp.setVisibility(View.VISIBLE);
@@ -312,7 +312,7 @@ public class BubbleService extends Service {
     g.setColumnCount(4);
     String[][] tl = {
       {"🎤", "Pengubah suara"}, {"⏰", "Timer"}, {"🌙", "Jangan ganggu"}, {"🌐", "Jendela web"},
-      {"📱", "Semua app"}, {"🚫", "Tutup web"}, {"🏠", "Buka app"}, {"❌", "Tutup"}
+      {"📱", "Semua app"}, {"🚫", "Tutup web"}, {"🏠", "Buka app"}, {"🌡", "Cek HP"}, {"❌", "Tutup"}
     };
     for (int i = 0; i < tl.length; i++) {
       final int k = i;
@@ -321,7 +321,7 @@ public class BubbleService extends Service {
       });
       GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
       lp.width = dp(62);
-      lp.height = dp(76);
+      lp.height = dp(72);
       g.addView(c, lp);
     }
     LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
@@ -331,7 +331,7 @@ public class BubbleService extends Service {
     bodyBox = new LinearLayout(this);
     bodyBox.setPadding(dp(8), dp(8), dp(8), dp(8));
     bodyBox.setBackground(rounded(0xFF0D0D0D, 30));
-    LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(206));
+    LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(170));
     bl.topMargin = dp(6);
     panel.addView(bodyBox, bl);
     showBody(webView());
@@ -379,7 +379,8 @@ public class BubbleService extends Service {
         collapse();
         break;
       }
-      case 7: stopSelf(); break;
+      case 7: showBody(infoView()); break;
+      case 8: stopSelf(); break;
     }
   }
 
@@ -533,7 +534,7 @@ public class BubbleService extends Service {
       rec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO,
           AudioFormat.ENCODING_PCM_16BIT, Math.max(minR, 2048) * 2);
       trk = new AudioTrack(AudioManager.STREAM_MUSIC, sr, AudioFormat.CHANNEL_OUT_MONO,
-          AudioFormat.ENCODING_PCM_16BIT, Math.max(minT, 2048) * 2, AudioTrack.MODE_STREAM);
+          AudioFormat.ENCODING_PCM_16BIT, Math.max(minT, 1024), AudioTrack.MODE_STREAM);
     } catch (Exception e) {}
     if (rec == null || trk == null || rec.getState() != AudioRecord.STATE_INITIALIZED) {
       toast("Gagal buka mikrofon");
@@ -617,7 +618,7 @@ public class BubbleService extends Service {
     final int sr = 16000;
     int minT = AudioTrack.getMinBufferSize(sr, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
     final AudioTrack t = new AudioTrack(AudioManager.STREAM_MUSIC, sr, AudioFormat.CHANNEL_OUT_MONO,
-        AudioFormat.ENCODING_PCM_16BIT, Math.max(minT, 2048) * 2, AudioTrack.MODE_STREAM);
+        AudioFormat.ENCODING_PCM_16BIT, Math.max(minT, 1024), AudioTrack.MODE_STREAM);
     final short[] src = recData;
     playing = true;
     playBtn.setText("STOP");
@@ -684,6 +685,97 @@ public class BubbleService extends Service {
         try { ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(800); } catch (Exception e) {}
       }
     }.start();
+  }
+
+  // ---------- Cek HP ----------
+  View vInfo;
+  TextView infoTxt;
+  String gpuName;
+  final Runnable infoTick = new Runnable() {
+    public void run() {
+      if (!expanded || vInfo == null || vInfo.getParent() == null) return;
+      updateInfo();
+      h.postDelayed(this, 1500);
+    }
+  };
+
+  View infoView() {
+    if (vInfo == null) {
+      ScrollView sv = new ScrollView(this);
+      infoTxt = tv("", 14, Color.WHITE);
+      infoTxt.setPadding(dp(8), dp(4), dp(8), dp(4));
+      infoTxt.setLineSpacing(dp(3), 1f);
+      sv.addView(infoTxt);
+      vInfo = sv;
+    }
+    updateInfo();
+    h.removeCallbacks(infoTick);
+    h.postDelayed(infoTick, 1500);
+    return vInfo;
+  }
+
+  long readNum(String path) {
+    try {
+      java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path));
+      String line = r.readLine();
+      r.close();
+      return Long.parseLong(line.trim().split("[^0-9]+")[0]);
+    } catch (Exception e) { return -1; }
+  }
+
+  void updateInfo() {
+    int cores = Runtime.getRuntime().availableProcessors();
+    long cur = 0, max = 0;
+    for (int i = 0; i < cores; i++) {
+      String dir = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
+      long c = readNum(dir + "scaling_cur_freq");
+      long m = readNum(dir + "cpuinfo_max_freq");
+      if (c > 0 && m > 0) { cur += c; max += m; }
+    }
+    String cpu = max > 0 ? (cur * 100 / max) + "% dari kecepatan maksimal" : "dikunci Android";
+
+    if (gpuName == null) gpuName = readGpuName();
+    long load = readNum("/sys/class/misc/mali0/device/utilization");
+    if (load < 0) load = readNum("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
+
+    String temp = "tidak terbaca";
+    Intent bat = registerReceiver(null,
+        new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+    if (bat != null) {
+      int t = bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+      if (t > 0) temp = (t / 10f) + " °C" + (t >= 420 ? " (panas!)" : "");
+    }
+
+    infoTxt.setText("CPU: " + cores + " core\n" + cpu
+        + "\n\nGPU: " + gpuName + "\nBeban: " + (load >= 0 ? load + "%" : "dikunci Android")
+        + "\n\nSuhu HP (baterai): " + temp);
+  }
+
+  String readGpuName() {
+    try {
+      android.opengl.EGLDisplay dp = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY);
+      int[] ver = new int[2];
+      android.opengl.EGL14.eglInitialize(dp, ver, 0, ver, 1);
+      int[] attr = {android.opengl.EGL14.EGL_RENDERABLE_TYPE, android.opengl.EGL14.EGL_OPENGL_ES2_BIT,
+          android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT,
+          android.opengl.EGL14.EGL_NONE};
+      android.opengl.EGLConfig[] cfg = new android.opengl.EGLConfig[1];
+      int[] num = new int[1];
+      android.opengl.EGL14.eglChooseConfig(dp, attr, 0, cfg, 0, 1, num, 0);
+      android.opengl.EGLContext ctx = android.opengl.EGL14.eglCreateContext(dp, cfg[0],
+          android.opengl.EGL14.EGL_NO_CONTEXT,
+          new int[]{android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, android.opengl.EGL14.EGL_NONE}, 0);
+      android.opengl.EGLSurface sf = android.opengl.EGL14.eglCreatePbufferSurface(dp, cfg[0],
+          new int[]{android.opengl.EGL14.EGL_WIDTH, 1, android.opengl.EGL14.EGL_HEIGHT, 1,
+              android.opengl.EGL14.EGL_NONE}, 0);
+      android.opengl.EGL14.eglMakeCurrent(dp, sf, sf, ctx);
+      String name = android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER);
+      android.opengl.EGL14.eglMakeCurrent(dp, android.opengl.EGL14.EGL_NO_SURFACE,
+          android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT);
+      android.opengl.EGL14.eglDestroySurface(dp, sf);
+      android.opengl.EGL14.eglDestroyContext(dp, ctx);
+      return name != null ? name : "tidak terbaca";
+    } catch (Exception e) { return "tidak terbaca"; }
   }
 
   // ---------- Jangan ganggu ----------
@@ -794,6 +886,7 @@ public class BubbleService extends Service {
     live = false;
     recording = false;
     playing = false;
+    h.removeCallbacks(infoTick);
     if (cdt != null) cdt.cancel();
     if (host != null) {
       try { wm.removeView(host); } catch (Exception e) {}
