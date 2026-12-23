@@ -56,7 +56,7 @@ public class FloatService extends Service {
 
     LinearLayout bar = new LinearLayout(this);
     GradientDrawable bb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-        new int[]{Color.parseColor("#6c5ce7"), Color.parseColor("#00cec9")});
+        new int[]{Color.BLACK, Color.BLACK});
     bar.setBackground(bb);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     TextView t = new TextView(this);
@@ -117,13 +117,24 @@ public class FloatService extends Service {
         return true;
       }
     });
-    final int fullH = p.height;
+    final int[] fullH = {p.height};
     final boolean[] mini = {false};
     min.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         mini[0] = !mini[0];
-        web.setVisibility(mini[0] ? View.GONE : View.VISIBLE);
-        p.height = mini[0] ? WindowManager.LayoutParams.WRAP_CONTENT : fullH;
+        // Web tetap VISIBLE, cuma jendelanya yang dipendekin, biar video nggak pause
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) web.getLayoutParams();
+        if (mini[0]) {
+          fullH[0] = p.height;
+          lp.height = web.getHeight();
+          lp.weight = 0;
+          p.height = dp(40);
+        } else {
+          lp.height = 0;
+          lp.weight = 1;
+          p.height = fullH[0];
+        }
+        web.setLayoutParams(lp);
         wm.updateViewLayout(root, p);
       }
     });
