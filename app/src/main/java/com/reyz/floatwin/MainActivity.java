@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     w = new WebView(this);
     setContentView(w);
     w.getSettings().setJavaScriptEnabled(true);
+    w.getSettings().setMediaPlaybackRequiresUserGesture(false); // video boleh langsung bersuara
     w.addJavascriptInterface(new Bridge(), "Android");
     w.loadUrl("file:///android_asset/index.html");
   }
@@ -26,6 +27,12 @@ public class MainActivity extends Activity {
   @Override protected void onResume() {
     super.onResume();
     if (w != null) w.evaluateJavascript("window.onResumeApp&&onResumeApp()", null);
+  }
+
+  @Override protected void onPause() {
+    super.onPause();
+    // suara video berhenti pas app ditinggal
+    if (w != null) w.evaluateJavascript("document.getElementById('v').pause()", null);
   }
 
   void doStartBubble() {
