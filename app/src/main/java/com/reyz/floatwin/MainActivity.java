@@ -1,6 +1,7 @@
 package com.reyz.floatwin;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -22,6 +23,11 @@ public class MainActivity extends Activity {
     w.getSettings().setMediaPlaybackRequiresUserGesture(false); // video boleh langsung bersuara
     w.addJavascriptInterface(new Bridge(), "Android");
     w.loadUrl("file:///android_asset/index.html");
+    new AlertDialog.Builder(this) // pop-up pas loading screen
+        .setTitle("SmartBubble")
+        .setMessage("created by Reyz")
+        .setPositiveButton("OKE", null)
+        .show();
   }
 
   @Override protected void onResume() {
