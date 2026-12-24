@@ -321,7 +321,7 @@ public class BubbleService extends Service {
     };
     for (int i = 0; i < tl.length; i++) {
       final int k = i;
-      View c = tool(tl[i][0], tl[i][1], new View.OnClickListener() {
+      View c = tool(k, tl[i][1], new View.OnClickListener() {
         public void onClick(View v) { onTool(k); }
       });
       GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
@@ -342,14 +342,76 @@ public class BubbleService extends Service {
     showBody(webView());
   }
 
-  View tool(String ic, String label, View.OnClickListener l) {
+  // Ikon buatan sendiri, digambar di kotak 24x24
+  View iconView(final int k) {
+    return new View(this) {
+      final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+      void line(Canvas c, float a, float b, float x, float y) { c.drawLine(a, b, x, y, pt); }
+      @Override protected void onDraw(Canvas c) {
+        float u = getWidth() / 40f;
+        c.translate(8 * u, 8 * u);
+        c.scale(u, u);
+        pt.setColor(Color.WHITE);
+        pt.setStyle(Paint.Style.STROKE);
+        pt.setStrokeWidth(2f);
+        pt.setStrokeCap(Paint.Cap.ROUND);
+        pt.setStrokeJoin(Paint.Join.ROUND);
+        switch (k) {
+          case 0: // mikrofon
+            c.drawRoundRect(new RectF(9, 2, 15, 14), 3, 3, pt);
+            c.drawArc(new RectF(5, 5, 19, 18), 0, 180, false, pt);
+            line(c, 12, 18, 12, 22); line(c, 8, 22, 16, 22);
+            break;
+          case 1: // timer
+            c.drawCircle(12, 14, 8, pt);
+            line(c, 12, 14, 12, 9); line(c, 9, 2, 15, 2); line(c, 12, 2, 12, 6);
+            break;
+          case 2: { // bulan
+            android.graphics.Path moon = new android.graphics.Path();
+            moon.addCircle(11, 13, 9, android.graphics.Path.Direction.CW);
+            android.graphics.Path cut = new android.graphics.Path();
+            cut.addCircle(17, 8, 8, android.graphics.Path.Direction.CW);
+            moon.op(cut, android.graphics.Path.Op.DIFFERENCE);
+            c.drawPath(moon, pt);
+            break;
+          }
+          case 3: // bola dunia
+            c.drawCircle(12, 12, 10, pt);
+            c.drawOval(new RectF(7, 2, 17, 22), pt);
+            line(c, 2, 12, 22, 12);
+            break;
+          case 4: // semua app
+            for (int x = 3; x <= 14; x += 11)
+              for (int y = 3; y <= 14; y += 11)
+                c.drawRoundRect(new RectF(x, y, x + 7, y + 7), 2, 2, pt);
+            break;
+          case 5: // tutup web
+            c.drawRoundRect(new RectF(2, 4, 22, 20), 3, 3, pt);
+            line(c, 2, 9, 22, 9); line(c, 9, 12, 15, 17); line(c, 15, 12, 9, 17);
+            break;
+          case 6: // rumah
+            line(c, 2, 11, 12, 3); line(c, 12, 3, 22, 11);
+            line(c, 5, 10, 5, 21); line(c, 5, 21, 19, 21); line(c, 19, 21, 19, 10);
+            break;
+          case 7: // suhu
+            c.drawRoundRect(new RectF(9, 2, 15, 17), 3, 3, pt);
+            c.drawCircle(12, 18, 4, pt);
+            line(c, 12, 9, 12, 18);
+            break;
+          default: // tombol mati
+            c.drawArc(new RectF(3, 4, 21, 22), -60, 300, false, pt);
+            line(c, 12, 2, 12, 11);
+        }
+      }
+    };
+  }
+
+  View tool(int ic, String label, View.OnClickListener l) {
     LinearLayout c = new LinearLayout(this);
     c.setOrientation(LinearLayout.VERTICAL);
     c.setGravity(Gravity.CENTER_HORIZONTAL);
-    TextView i = tv(ic, 20, Color.WHITE);
-    i.setGravity(Gravity.CENTER);
+    View i = iconView(ic);
     i.setBackground(circle(false));
-    mono(i);
     c.addView(i, new LinearLayout.LayoutParams(dp(42), dp(42)));
     TextView t = tv(label, 10, 0xFFCFD2DA);
     t.setGravity(Gravity.CENTER);
@@ -396,7 +458,7 @@ public class BubbleService extends Service {
         "com.android.vending", "com.roblox.client"};
     int n = 0;
     for (final String pk : fav) {
-      if (webUrl(pk) == null || pm.getLaunchIntentForPackage(pk) == null) continue;
+      if (pm.getLaunchIntentForPackage(pk) == null) continue;
       try {
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(shape(pm.getApplicationIcon(pk), dp(44)));
@@ -409,8 +471,7 @@ public class BubbleService extends Service {
         n++;
       } catch (Exception e) {}
     }
-    TextView all = tv("▦", 22, Color.WHITE);
-    all.setGravity(Gravity.CENTER);
+    View all = iconView(4);
     all.setBackground(circle(false));
     all.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) { showApps(); }
@@ -426,7 +487,7 @@ public class BubbleService extends Service {
     seen.add(getPackageName());
     for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
       final String pk = r.activityInfo.packageName;
-      if (webUrl(pk) == null || !seen.add(pk)) continue;
+      if (!seen.add(pk)) continue;
       ImageView iv = new ImageView(this);
       iv.setImageBitmap(shape(r.loadIcon(pm), dp(44)));
       iv.setOnClickListener(new View.OnClickListener() {
@@ -877,7 +938,7 @@ public class BubbleService extends Service {
       Set<String> seen = new HashSet<String>();
       for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
         final String pk = r.activityInfo.packageName;
-        if (webUrl(pk) == null || !seen.add(pk)) continue;
+        if (!seen.add(pk)) continue;
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(shape(r.loadIcon(pm), dp(48)));
         iv.setOnClickListener(new View.OnClickListener() {
@@ -895,9 +956,8 @@ public class BubbleService extends Service {
     showBody(vApps);
   }
 
+  // Buka app ASLI di jendela bawaan HP (freeform)
   void openApp(String pk) {
-    String url = webUrl(pk);
-    if (url != null) { openWeb(url); return; }
     Intent i = getPackageManager().getLaunchIntentForPackage(pk);
     if (i == null) { toast("App nggak bisa dibuka"); return; }
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -905,7 +965,10 @@ public class BubbleService extends Service {
       Bundle b = null;
       if (Build.VERSION.SDK_INT >= 24) {
         ActivityOptions o = ActivityOptions.makeBasic();
-        o.setLaunchBounds(new Rect(dp(30), dp(120), dp(330), dp(620)));
+        try {
+          ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5); // 5 = freeform
+        } catch (Exception e) {}
+        o.setLaunchBounds(new Rect(dp(30), dp(100), dp(310), dp(600)));
         b = o.toBundle();
       }
       startActivity(i, b);
