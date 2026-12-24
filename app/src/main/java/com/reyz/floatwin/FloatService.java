@@ -47,7 +47,7 @@ public class FloatService extends Service {
     Win(String url, int idx) {
     int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         : WindowManager.LayoutParams.TYPE_PHONE;
-    p = new WindowManager.LayoutParams(dp(310), dp(410), type,
+    p = new WindowManager.LayoutParams(dp(298), dp(398), type,
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, android.graphics.PixelFormat.TRANSLUCENT);
     p.gravity = Gravity.TOP | Gravity.START;
     p.x = dp(30) + idx * dp(24); p.y = dp(100) + idx * dp(44);
@@ -55,13 +55,13 @@ public class FloatService extends Service {
 
     root = new LinearLayout(FloatService.this);
     root.setOrientation(LinearLayout.VERTICAL);
-    GradientDrawable bg = new GradientDrawable();
+    final GradientDrawable bg = new GradientDrawable();
     bg.setColor(Color.parseColor("#0f1220"));
     bg.setCornerRadius(dp(18));
-    bg.setStroke(dp(4), Color.parseColor("#0A84FF"));
+    bg.setStroke(dp(4), Color.TRANSPARENT); // biru cuma pas ubah ukuran
     root.setBackground(bg);
     root.setClipToOutline(true);
-    root.setPadding(dp(10), dp(10), dp(10), dp(10)); // tebal area bingkai
+    root.setPadding(dp(4), dp(4), dp(4), dp(4)); // tempat bingkai
     root.setElevation(dp(12));
 
     LinearLayout bar = new LinearLayout(FloatService.this);
@@ -131,31 +131,32 @@ public class FloatService extends Service {
     };
     bar.setOnTouchListener(drag);
     bottom.setOnTouchListener(drag);
-    // Tarik bingkai biru buat gedein / kecilin (sisi mana aja)
-    root.setOnTouchListener(new View.OnTouchListener() {
-      int sx, sy, sw, sh, px, py;
-      boolean left, right, top, low;
+    // Ubah ukuran cuma dari pojok kanan bawah
+    View corner = new View(FloatService.this);
+    bottom.addView(new View(FloatService.this), new LinearLayout.LayoutParams(0, dp(26), 1));
+    bottom.addView(corner, new LinearLayout.LayoutParams(dp(80), dp(26)));
+    corner.setOnTouchListener(new View.OnTouchListener() {
+      int sx, sy, sw, sh;
       public boolean onTouch(View v, MotionEvent e) {
-        if (e.getAction() == MotionEvent.ACTION_DOWN) {
+        int a = e.getAction();
+        if (a == MotionEvent.ACTION_DOWN) {
           sx = (int) e.getRawX(); sy = (int) e.getRawY();
-          sw = p.width; sh = p.height; px = p.x; py = p.y;
-          left = e.getX() < dp(36); right = e.getX() > v.getWidth() - dp(36);
-          top = e.getY() < dp(36); low = e.getY() > v.getHeight() - dp(36);
-        } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
-          int dx = (int) e.getRawX() - sx, dy = (int) e.getRawY() - sy;
-          if (right) p.width = Math.max(dp(180), sw + dx);
-          if (left) { p.width = Math.max(dp(180), sw - dx); p.x = px + sw - p.width; }
-          if (low) p.height = Math.max(dp(180), sh + dy);
-          if (top) { p.height = Math.max(dp(180), sh - dy); p.y = py + sh - p.height; }
+          sw = p.width; sh = p.height;
+          bg.setStroke(dp(4), Color.parseColor("#0A84FF"));
+        } else if (a == MotionEvent.ACTION_MOVE) {
+          p.width = Math.max(dp(180), sw + (int) e.getRawX() - sx);
+          p.height = Math.max(dp(180), sh + (int) e.getRawY() - sy);
           wm.updateViewLayout(root, p);
-          int w = p.width - dp(20);
+          int w = p.width - dp(8);
           float sc = Math.min(1f, w / (float) dp(290));
           FrameLayout.LayoutParams wl = (FrameLayout.LayoutParams) web.getLayoutParams();
           wl.width = (int) (w / sc);
-          wl.height = Math.max(dp(324), (int) ((p.height - dp(86)) / sc));
+          wl.height = Math.max(dp(324), (int) ((p.height - dp(74)) / sc));
           web.setLayoutParams(wl);
           web.setScaleX(sc);
           web.setScaleY(sc);
+        } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+          bg.setStroke(dp(4), Color.TRANSPARENT);
         }
         return true;
       }
@@ -177,7 +178,7 @@ public class FloatService extends Service {
           fullH[0] = p.height;
           lp.height = holder.getHeight();
           lp.weight = 0;
-          p.height = dp(60);
+          p.height = dp(48);
         } else {
           lp.height = 0;
           lp.weight = 1;
