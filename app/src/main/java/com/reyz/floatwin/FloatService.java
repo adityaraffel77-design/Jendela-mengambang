@@ -132,11 +132,7 @@ public class FloatService extends Service {
     bar.setOnTouchListener(drag);
     bottom.setOnTouchListener(drag);
     // Ubah ukuran cuma dari pojok kanan bawah
-    TextView corner = new TextView(FloatService.this);
-    corner.setText("\u25E2  ");
-    corner.setTextColor(Color.WHITE);
-    corner.setTextSize(16);
-    corner.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+    View corner = new View(FloatService.this);
     bottom.addView(new View(FloatService.this), new LinearLayout.LayoutParams(0, dp(26), 1));
     bottom.addView(corner, new LinearLayout.LayoutParams(dp(80), dp(26)));
     corner.setOnTouchListener(new View.OnTouchListener() {
@@ -148,18 +144,14 @@ public class FloatService extends Service {
           sw = p.width; sh = p.height;
           bg.setStroke(dp(4), Color.parseColor("#0A84FF"));
         } else if (a == MotionEvent.ACTION_MOVE) {
-          // ukuran dibatasi layar; kalau mentok, jendela digeser biar pojoknya tetap kejangkau
-          android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-          p.width = Math.max(dp(180), Math.min(m.widthPixels, sw + (int) e.getRawX() - sx));
-          p.height = Math.max(dp(180), Math.min(m.heightPixels - dp(48), sh + (int) e.getRawY() - sy));
-          p.x = Math.max(0, Math.min(p.x, m.widthPixels - p.width));
-          p.y = Math.max(0, Math.min(p.y, m.heightPixels - dp(48) - p.height));
+          p.width = Math.max(dp(180), sw + (int) e.getRawX() - sx);
+          p.height = Math.max(dp(180), sh + (int) e.getRawY() - sy);
           wm.updateViewLayout(root, p);
           int w = p.width - dp(8);
           float sc = Math.min(1f, w / (float) dp(290));
           FrameLayout.LayoutParams wl = (FrameLayout.LayoutParams) web.getLayoutParams();
           wl.width = (int) (w / sc);
-          wl.height = (int) ((p.height - dp(74)) / sc); // ikut tinggi jendela, nggak kepotong
+          wl.height = Math.max(dp(324), (int) ((p.height - dp(74)) / sc));
           web.setLayoutParams(wl);
           web.setScaleX(sc);
           web.setScaleY(sc);
