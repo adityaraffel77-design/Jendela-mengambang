@@ -33,6 +33,7 @@ input:focus{border-color:#fff}
 .ch span:active{background:#fff;color:#000}
 .ft{color:#6f6f6f;font-size:12px}
 .top{display:flex;align-items:center;justify-content:center;gap:12px}
+#v{width:100%;aspect-ratio:16/9;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:#000;display:block}
 </style></head><body>
 <canvas id="bg"></canvas>
 
@@ -56,19 +57,7 @@ input:focus{border-color:#fff}
   <div class="top"><span id="l3"></span><h1>SmartBubble</h1></div>
   <div><span class="ok">● Izin aktif</span></div>
 
-  <div class="card">
-    <h2>Jendela Mengambang</h2>
-    <input id="u" value="https://www.google.com">
-    <div class="ch">
-      <span onclick="pick('https://www.google.com')">Google</span>
-      <span onclick="pick('https://m.youtube.com')">YouTube</span>
-      <span onclick="pick('https://www.tiktok.com')">TikTok</span>
-      <span onclick="pick('https://www.instagram.com')">Instagram</span>
-      <span onclick="pick('https://claude.ai')">Claude</span>
-    </div>
-    <button class="p" onclick="go()">Buka Jendela</button>
-    <button class="o" onclick="stop()">Tutup Jendela</button>
-  </div>
+  <video id="v" src="video.mp4" loop playsinline preload="auto" onclick="this.paused?this.play():this.pause()"></video>
 
   <div class="card">
     <h2>Gelembung Samping</h2>
@@ -122,13 +111,10 @@ function draw(){
 }
 draw();
 
-function show(i){["a","b","c"].forEach(function(x){document.getElementById(x).classList.toggle("on",x==i)})}
+function show(i){["a","b","c"].forEach(function(x){document.getElementById(x).classList.toggle("on",x==i)});var v=document.getElementById("v");if(i=="c")v.play();else v.pause()}
 function has(){return A?A.hasPerm():true}
 function next(){show(has()?"c":"b")}
 function ask(){A&&A.askPerm()}
-function pick(v){document.getElementById("u").value=v}
-function go(){var v=document.getElementById("u").value.trim();if(!/^https?:\/\//.test(v))v="https://"+v;A?A.startFloat(v):alert("Cuma jalan di APK")}
-function stop(){A&&A.stopFloat()}
 function bub(){A?A.startBubble():alert("Cuma jalan di APK")}
 function unbub(){A&&A.stopBubble()}
 function onResumeApp(){if(!document.getElementById("a").classList.contains("on"))next()}
