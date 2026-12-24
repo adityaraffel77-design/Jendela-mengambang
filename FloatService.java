@@ -11,9 +11,8 @@ import android.widget.*;
 
 public class FloatService extends Service {
   WindowManager wm;
-  LinearLayout root;
-  WindowManager.LayoutParams p;
-  WebView web;
+  static final int MAX = 3; // maksimal jendela
+  final java.util.ArrayList<Win> wins = new java.util.ArrayList<Win>();
 
   @Override public IBinder onBind(Intent i) { return null; }
 
@@ -28,23 +27,33 @@ public class FloatService extends Service {
         .setSmallIcon(android.R.drawable.ic_menu_view).build());
     String url = in != null ? in.getStringExtra("url") : null;
     if (url == null) url = "https://www.google.com";
-    if (root == null) build(url); else web.loadUrl(url);
+    wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+    if (wins.size() < MAX) {
+      wins.add(new Win(url, wins.size()));
+    } else {
+      wins.get(MAX - 1).web.loadUrl(url);
+      Toast.makeText(this, "Maksimal 3 jendela, yang terakhir diganti", Toast.LENGTH_SHORT).show();
+    }
     return START_STICKY;
   }
 
   int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
-  void build(String url) {
-    wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+  class Win {
+    final LinearLayout root;
+    final WindowManager.LayoutParams p;
+    final WebView web;
+
+    Win(String url, int idx) {
     int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         : WindowManager.LayoutParams.TYPE_PHONE;
     p = new WindowManager.LayoutParams(dp(290), dp(390), type,
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, android.graphics.PixelFormat.TRANSLUCENT);
     p.gravity = Gravity.TOP | Gravity.START;
-    p.x = dp(30); p.y = dp(100);
+    p.x = dp(30) + idx * dp(24); p.y = dp(100) + idx * dp(44);
     p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
-    root = new LinearLayout(this);
+    root = new LinearLayout(FloatService.this);
     root.setOrientation(LinearLayout.VERTICAL);
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(Color.parseColor("#0f1220"));
@@ -54,12 +63,12 @@ public class FloatService extends Service {
     root.setClipToOutline(true);
     root.setElevation(dp(12));
 
-    LinearLayout bar = new LinearLayout(this);
+    LinearLayout bar = new LinearLayout(FloatService.this);
     GradientDrawable bb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
         new int[]{Color.BLACK, Color.BLACK});
     bar.setBackground(bb);
     bar.setGravity(Gravity.CENTER_VERTICAL);
-    TextView t = new TextView(this);
+    TextView t = new TextView(FloatService.this);
     t.setText("   ● APK by Reyz"); t.setTextColor(Color.WHITE); t.setTextSize(13);
     t.setSingleLine(true);
     t.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -68,7 +77,7 @@ public class FloatService extends Service {
     bar.addView(min); bar.addView(x);
     root.addView(bar);
 
-    web = new WebView(this) {
+    web = new WebView(FloatService.this) {
       // Anggap jendela selalu kelihatan, biar video nggak di-pause
       @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(View.VISIBLE);
@@ -93,35 +102,42 @@ public class FloatService extends Service {
     });
     web.loadUrl(url);
     // Web ditaruh di wadah: pas jendela dikecilin, web di-zoom out (lebarnya tetap)
-    final FrameLayout holder = new FrameLayout(this);
+    final FrameLayout holder = new FrameLayout(FloatService.this);
     web.setPivotX(0);
     web.setPivotY(0);
     holder.addView(web, new FrameLayout.LayoutParams(dp(290), dp(324)));
     root.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1));
 
-    TextView rs = new TextView(this);
+    TextView rs = new TextView(FloatService.this);
     rs.setText("◢  "); rs.setTextColor(Color.parseColor("#a29bfe")); rs.setGravity(Gravity.END);
     rs.setBackgroundColor(Color.parseColor("#0f1220"));
-    // Bar bawah: tombol KIRIM + pojok resize
-    LinearLayout bottom = new LinearLayout(this);
+    // Tombol KIRIM + bar bawah
+    LinearLayout bottom = new LinearLayout(FloatService.this);
     bottom.setBackgroundColor(Color.parseColor("#0f1220"));
-    TextView send = new TextView(this);
+    TextView send = new TextView(FloatService.this);
     send.setText("KIRIM ↑"); send.setTextColor(Color.WHITE); send.setTextSize(13);
     send.setGravity(Gravity.CENTER);
     send.setOnClickListener(new View.OnClickListener() {
       public void onClick(View v) {
         web.evaluateJavascript("(function(){"
-            + "var b=document.querySelector('button[aria-label*=Send],button[aria-label*=send],button[aria-label*=Kirim]');"
-            + "if(b){b.click();return;}"
-            + "var e=document.activeElement;"
-            + "if(!e||e===document.body)e=document.querySelector('[contenteditable=true],textarea');"
-            + "if(!e)return;e.focus();"
-            + "['keydown','keypress','keyup'].forEach(function(t){e.dispatchEvent(new KeyboardEvent(t,"
-            + "{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));});"
-            + "})()", null);
+            + "var bs=document.querySelectorAll('button');"
+            + "for(var i=0;i<bs.length;i++){var l=(bs[i].getAttribute('aria-label')||'').toLowerCase();"
+            + "if(l.indexOf('send')>=0||l.indexOf('kirim')>=0){bs[i].disabled=false;bs[i].click();return 'klik';}}"
+            + "var e=document.querySelector('[contenteditable=true],textarea');"
+            + "if(!e)return 'kosong';"
+            + "if(e.form&&e.form.requestSubmit){e.form.requestSubmit();return 'form';}"
+            + "e.focus();e.dispatchEvent(new KeyboardEvent('keydown',"
+            + "{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));"
+            + "return 'enter';})()", new ValueCallback<String>() {
+          public void onReceiveValue(String r) {
+            if (r == null || !r.contains("klik"))
+              Toast.makeText(FloatService.this, "Tombol kirim web nggak ketemu (" + r + ")",
+                  Toast.LENGTH_SHORT).show();
+          }
+        });
       }
     });
-    bottom.addView(send, new LinearLayout.LayoutParams(dp(90), dp(26)));
+    bar.addView(send, 1, new LinearLayout.LayoutParams(dp(78), dp(40))); // di bar atas, biar nggak ketutup keyboard
     bottom.addView(rs, new LinearLayout.LayoutParams(0, dp(26), 1));
     root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(26)));
 
@@ -185,9 +201,17 @@ public class FloatService extends Service {
       }
     });
     x.setOnClickListener(new View.OnClickListener() {
-      public void onClick(View v) { stopSelf(); }
+      public void onClick(View v) { close(Win.this); }
     });
     wm.addView(root, p);
+  }
+  }
+
+  void close(Win w) {
+    if (!wins.remove(w)) return;
+    wm.removeView(w.root);
+    w.web.destroy();
+    if (wins.isEmpty()) stopSelf();
   }
 
   TextView btn(String s) {
@@ -199,7 +223,8 @@ public class FloatService extends Service {
   }
 
   @Override public void onDestroy() {
-    if (root != null) { wm.removeView(root); web.destroy(); root = null; }
+    for (Win w : wins) { wm.removeView(w.root); w.web.destroy(); }
+    wins.clear();
     super.onDestroy();
   }
 }
