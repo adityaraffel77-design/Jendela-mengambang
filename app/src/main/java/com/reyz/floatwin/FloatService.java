@@ -47,7 +47,7 @@ public class FloatService extends Service {
     Win(String url, int idx) {
     int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         : WindowManager.LayoutParams.TYPE_PHONE;
-    p = new WindowManager.LayoutParams(dp(290), dp(390), type,
+    p = new WindowManager.LayoutParams(dp(310), dp(410), type,
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, android.graphics.PixelFormat.TRANSLUCENT);
     p.gravity = Gravity.TOP | Gravity.START;
     p.x = dp(30) + idx * dp(24); p.y = dp(100) + idx * dp(44);
@@ -58,9 +58,10 @@ public class FloatService extends Service {
     GradientDrawable bg = new GradientDrawable();
     bg.setColor(Color.parseColor("#0f1220"));
     bg.setCornerRadius(dp(18));
-    bg.setStroke(dp(1), Color.parseColor("#446c5ce7"));
+    bg.setStroke(dp(4), Color.parseColor("#0A84FF"));
     root.setBackground(bg);
     root.setClipToOutline(true);
+    root.setPadding(dp(10), dp(10), dp(10), dp(10)); // tebal area bingkai
     root.setElevation(dp(12));
 
     LinearLayout bar = new LinearLayout(FloatService.this);
@@ -108,64 +109,50 @@ public class FloatService extends Service {
     holder.addView(web, new FrameLayout.LayoutParams(dp(290), dp(324)));
     root.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1));
 
-    TextView rs = new TextView(FloatService.this);
-    rs.setText("◢  "); rs.setTextColor(Color.parseColor("#a29bfe")); rs.setGravity(Gravity.END);
-    rs.setBackgroundColor(Color.parseColor("#0f1220"));
-    // Tombol KIRIM + bar bawah
+    // Bar bawah buat geser
     LinearLayout bottom = new LinearLayout(FloatService.this);
     bottom.setBackgroundColor(Color.parseColor("#0f1220"));
-    TextView send = new TextView(FloatService.this);
-    send.setText("KIRIM ↑"); send.setTextColor(Color.WHITE); send.setTextSize(13);
-    send.setGravity(Gravity.CENTER);
-    send.setOnClickListener(new View.OnClickListener() {
-      public void onClick(View v) {
-        web.evaluateJavascript("(function(){"
-            + "var bs=document.querySelectorAll('button');"
-            + "for(var i=0;i<bs.length;i++){var l=(bs[i].getAttribute('aria-label')||'').toLowerCase();"
-            + "if(l.indexOf('send')>=0||l.indexOf('kirim')>=0){bs[i].disabled=false;bs[i].click();return 'klik';}}"
-            + "var e=document.querySelector('[contenteditable=true],textarea');"
-            + "if(!e)return 'kosong';"
-            + "if(e.form&&e.form.requestSubmit){e.form.requestSubmit();return 'form';}"
-            + "e.focus();e.dispatchEvent(new KeyboardEvent('keydown',"
-            + "{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));"
-            + "return 'enter';})()", new ValueCallback<String>() {
-          public void onReceiveValue(String r) {
-            if (r == null || !r.contains("klik"))
-              Toast.makeText(FloatService.this, "Tombol kirim web nggak ketemu (" + r + ")",
-                  Toast.LENGTH_SHORT).show();
-          }
-        });
-      }
-    });
-    bar.addView(send, 1, new LinearLayout.LayoutParams(dp(78), dp(40))); // di bar atas, biar nggak ketutup keyboard
-    bottom.addView(rs, new LinearLayout.LayoutParams(0, dp(26), 1));
     root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(26)));
 
     final int[] d = new int[4];
-    bar.setOnTouchListener(new View.OnTouchListener() {
+    View.OnTouchListener drag = new View.OnTouchListener() {
       public boolean onTouch(View v, MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
           d[0] = p.x; d[1] = p.y; d[2] = (int) e.getRawX(); d[3] = (int) e.getRawY();
         } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
-          p.x = d[0] + (int) e.getRawX() - d[2];
-          p.y = d[1] + (int) e.getRawY() - d[3];
+          android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+          // dibatasi biar jendela nggak nyangkut di luar layar
+          p.x = Math.max(0, Math.min(m.widthPixels - dp(80), d[0] + (int) e.getRawX() - d[2]));
+          p.y = Math.max(0, Math.min(m.heightPixels - dp(80), d[1] + (int) e.getRawY() - d[3]));
           wm.updateViewLayout(root, p);
         }
         return true;
       }
-    });
-    rs.setOnTouchListener(new View.OnTouchListener() {
+    };
+    bar.setOnTouchListener(drag);
+    bottom.setOnTouchListener(drag);
+    // Tarik bingkai biru buat gedein / kecilin (sisi mana aja)
+    root.setOnTouchListener(new View.OnTouchListener() {
+      int sx, sy, sw, sh, px, py;
+      boolean left, right, top, low;
       public boolean onTouch(View v, MotionEvent e) {
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
-          d[0] = p.width; d[1] = p.height; d[2] = (int) e.getRawX(); d[3] = (int) e.getRawY();
+          sx = (int) e.getRawX(); sy = (int) e.getRawY();
+          sw = p.width; sh = p.height; px = p.x; py = p.y;
+          left = e.getX() < dp(36); right = e.getX() > v.getWidth() - dp(36);
+          top = e.getY() < dp(36); low = e.getY() > v.getHeight() - dp(36);
         } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
-          p.width = Math.max(dp(160), d[0] + (int) e.getRawX() - d[2]);
-          p.height = Math.max(dp(160), d[1] + (int) e.getRawY() - d[3]);
+          int dx = (int) e.getRawX() - sx, dy = (int) e.getRawY() - sy;
+          if (right) p.width = Math.max(dp(180), sw + dx);
+          if (left) { p.width = Math.max(dp(180), sw - dx); p.x = px + sw - p.width; }
+          if (low) p.height = Math.max(dp(180), sh + dy);
+          if (top) { p.height = Math.max(dp(180), sh - dy); p.y = py + sh - p.height; }
           wm.updateViewLayout(root, p);
-          float sc = Math.min(1f, p.width / (float) dp(290));
+          int w = p.width - dp(20);
+          float sc = Math.min(1f, w / (float) dp(290));
           FrameLayout.LayoutParams wl = (FrameLayout.LayoutParams) web.getLayoutParams();
-          wl.width = (int) (p.width / sc);
-          wl.height = Math.max(dp(324), (int) ((p.height - dp(66)) / sc));
+          wl.width = (int) (w / sc);
+          wl.height = Math.max(dp(324), (int) ((p.height - dp(86)) / sc));
           web.setLayoutParams(wl);
           web.setScaleX(sc);
           web.setScaleY(sc);
@@ -190,7 +177,7 @@ public class FloatService extends Service {
           fullH[0] = p.height;
           lp.height = holder.getHeight();
           lp.weight = 0;
-          p.height = dp(40);
+          p.height = dp(60);
         } else {
           lp.height = 0;
           lp.weight = 1;
