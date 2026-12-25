@@ -961,6 +961,8 @@ public class BubbleService extends Service {
     Intent i = getPackageManager().getLaunchIntentForPackage(pk);
     if (i == null) { toast("App nggak bisa dibuka"); return; }
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    // Claude yang masih jalan layar penuh harus dimulai ulang biar jadi freeform
+    if (pk.equals("com.anthropic.claude")) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
     try {
       Bundle b = null;
       if (Build.VERSION.SDK_INT >= 24) {
